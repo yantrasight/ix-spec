@@ -50,6 +50,8 @@ Keys of `exports` are normally cut ids (spec §11a), so an export picks its slid
 | `safeZone` | Insets in % overriding the preset |
 | `voice` | Voice choice id for a narrated video (spec §5.2.6a); default = the deck's `voiceChoice.default` |
 
+Presets are shortcuts. `format` takes any ratio and `resolution` any `<w>x<h>` (§4.4.2 of the spec), so a player MUST also let the person enter a custom ratio and size; it never limits an export to its preset list.
+
 **Built-in platform presets (values change; keep them updated and check limits at export)**
 
 | Preset | Format | Resolution | Safe zone (UI overlays) | Captions | Loudness |

@@ -25,6 +25,8 @@ For printed or print-like documents (A4 brochures, Letter one-pagers, cards, pos
 | `orientation` | `portrait` (default for named sizes) or `landscape`. Custom sizes use their own width and height. |
 | `bleed` | Length added on every side for print (`3mm`, `0.125in`). Default `0`. |
 
+**Any size is valid (normative).** The named sizes are conveniences, not a closed list. Every other size (A0 to A2, A7, B0 to B4, B6, Ledger, Executive, 18×24 in and 24×36 in posters, 500×700 mm and 50×70 cm posters, a wedding card, a roll-up banner) is written `<w>x<h><unit>` and a reader MUST accept it, with any positive width and height. Later drafts may add names; a deck that uses the custom form stays valid.
+
 Rules:
 1. **One `<ix-slide>` per page.** There is no flowing pagination in 0.3: content never flows from one page to the next.
 2. **Fixed canvas at trim size.** `page` implies a fixed canvas whose CSS size is the trim size at **1 in = 96 CSS px** (A4 portrait = 793.7 × 1122.5 px). `fit` defaults to `scale`.

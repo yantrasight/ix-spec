@@ -300,6 +300,18 @@ Presenter or audience can branch (choose-your-own-pitch, Q&A jumps, training dec
 ```
 - `formats` lists the ratios the author has checked. The editor previews all of them side by side and lints overflow and cropping in each.
 - Not declared? The host still adapts using the strategy below, but shows the deck as "designed for 16:9".
+- **Any ratio is valid (normative).** A ratio is `<w>:<h>` with two positive numbers, decimals allowed (`1.91:1`, `2.39:1`, `210:297`). `frame`, `formats`, a cut's `format` and an export ratio all take any such value. Names such as "widescreen", "Reel" or "square", and the common ratios below, are conveniences a tool may offer. None is a list the format enforces: a reader MUST NOT reject, rewrite or fall back from a ratio because it is uncommon, and `formats` records what the author checked, it is never an allow-list. A tool that offers presets MUST also let the author type any ratio.
+
+| Common ratios (informative, never exhaustive) | Typical use |
+|---|---|
+| `16:9` | Screens, projectors, YouTube, LinkedIn video |
+| `16:10`, `3:2`, `4:3`, `5:4` | Laptops, tablets, classic slides, large-format photos |
+| `21:9`, `2:1`, `32:9` | Ultrawide screens, cinematic, banners |
+| `1:1` | Square posts |
+| `4:5`, `3:4`, `2:3` | Instagram and LinkedIn feed portrait, posters, Pinterest |
+| `9:16` | Reels, Shorts, TikTok, Stories, WhatsApp status |
+| `1.91:1` | Link previews, Open Graph, Facebook and LinkedIn link cards |
+| `1:1.414` (`210:297`), `1.414:1` | A-series and B-series paper (any `A` or `B` size has this ratio) |
 
 #### 4.4.3 Adaptation strategies (per deck, overridable per slide)
 `"fit": "reflow" | "variants" | "scale" | "cover"`
@@ -337,7 +349,7 @@ Vector content (text, SVG, CSS, canvas at device pixel ratio, WebGL) is automati
 - `"canvas": "space"`: slides are camera positions on a 2D/3D canvas (zoom-style decks). Camera framing adapts to the viewport ratio.
 
 #### 4.4.8 Exports
-PDF, images and video export at a chosen format and resolution (e.g. 16:9 at 4K, 9:16 at 1080×1920 for social). PPTX uses the deck's primary `frame`; a deck with `page` exports at its page size. Resolutions and platform presets are export settings, not deck fields (§11a, Player Guidelines §2).
+PDF, images and video export at a chosen format and resolution (e.g. 16:9 at 4K, 9:16 at 1080×1920 for social). The format is any ratio (§4.4.2) and the resolution is any width × height or a short side in pixels; a player's presets are shortcuts, not limits. PPTX uses the deck's primary `frame`; a deck with `page` exports at its page size. Resolutions and platform presets are export settings, not deck fields (§11a, Player Guidelines §2).
 
 ### 4.6 Colour
 
