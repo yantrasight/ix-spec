@@ -1,0 +1,46 @@
+{
+  "ix": "0.3",
+  "id": "urn:uuid:3d1f9a52-6a0e-4b8e-9d57-2f4b7c1e8a90",
+  "title": "Folder deck",
+  "revision": 3,
+  "entry": "index.html",
+  "theme": {
+    "stylesheet": "theme/theme.css",
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "tokens": {
+      "light": {
+        "color.bg": "#fff"
+      },
+      "dark": {
+        "color.bg": "#000"
+      }
+    }
+  },
+  "narration": {
+    "defaultMode": "hybrid",
+    "intro": {
+      "script": "narration/intro.ixs.md"
+    }
+  },
+  "path": {
+    "default": [
+      "intro",
+      "close"
+    ]
+  },
+  "slides": [
+    {
+      "id": "intro",
+      "title": "Intro",
+      "rev": 3
+    },
+    {
+      "id": "close",
+      "title": "Close",
+      "rev": 1
+    }
+  ]
+}

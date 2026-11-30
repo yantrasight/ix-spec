@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Q3 Board Update</title>
+<script type="application/ix+json">
+{
+  "ix": "0.3",
+  "id": "urn:uuid:7f6c1f0e-3b5e-4c1a-9a62-0d5e2b8f1c11",
+  "revision": 15,
+  "requires": [
+    "points",
+    "modes"
+  ],
+  "title": "Q3 Board Update",
+  "lang": "en",
+  "generator": {
+    "name": "Claude",
+    "via": "mcp"
+  },
+  "frame": "16:9",
+  "formats": [
+    "16:9",
+    "9:16",
+    "4:3"
+  ],
+  "fit": "reflow",
+  "theme": {
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "defaultMode": "auto",
+    "tokens": {
+      "light": {
+        "color.bg": "#ffffff",
+        "color.fg": "#111827",
+        "color.accent": "#2f5bff"
+      },
+      "dark": {
+        "color.bg": "#0b0f17",
+        "color.fg": "#f4f6fb",
+        "color.accent": "#5b8cff"
+      }
+    }
+  },
+  "defaults": {
+    "transition": "fade",
+    "transitionSpeed": "medium",
+    "points": "click"
+  },
+  "transitions": {
+    "title>growth": {
+      "type": "morph",
+      "duration": "1.5s"
+    }
+  },
+  "slides": [
+    {
+      "id": "title",
+      "rev": 14
+    },
+    {
+      "id": "growth",
+      "rev": 11,
+      "waitFor": [
+        "narration",
+        "points"
+      ],
+      "dwell": "normal",
+      "timing": {
+        "source": "measured",
+        "narration": 14.2,
+        "points": [
+          2.1,
+          6.3
+        ],
+        "total": 15.2,
+        "for": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "film",
+      "rev": 3
+    }
+  ],
+  "voices": {
+    "narrator": {
+      "description": "Warm, confident narrator",
+      "candidates": [
+        {
+          "engine": "kokoro",
+          "voice": "am_michael"
+        },
+        {
+          "engine": "system",
+          "voice": "auto"
+        }
+      ],
+      "consent": {
+        "type": "stock"
+      }
+    }
+  },
+  "extensions": {
+    "x-impressdeck": {
+      "exports": {
+        "yt": {
+          "kind": "video",
+          "preset": "youtube",
+          "resolution": "1920x1080",
+          "captions": "file",
+          "chapters": true,
+          "voice": "in-female"
+        },
+        "reel": {
+          "kind": "video",
+          "preset": "instagram-reel",
+          "captions": "burn-in",
+          "maxDuration": "90s",
+          "pace": 1.15,
+          "cover": "title"
+        },
+        "board": {
+          "kind": "pptx",
+          "pptx": {
+            "fidelity": "hybrid",
+            "fonts": "embed",
+            "textFit": "wrap"
+          }
+        }
+      }
+    }
+  },
+  "cuts": [
+    {
+      "id": "board",
+      "title": "Board version",
+      "slides": {
+        "exclude": [
+          "film"
+        ]
+      }
+    },
+    {
+      "id": "yt",
+      "title": "YouTube film",
+      "format": "16:9"
+    },
+    {
+      "id": "reel",
+      "title": "60-second Reel",
+      "format": "9:16",
+      "slides": {
+        "exclude": [
+          "film"
+        ]
+      }
+    }
+  ],
+  "kind": "report",
+  "voiceChoice": {
+    "default": "in-female",
+    "options": [
+      "in-female",
+      "in-male",
+      "us-female",
+      "us-male"
+    ]
+  },
+  "modified": "2026-11-28T15:20:00Z"
+}
+</script>
+<style>
+  :root[data-ix-mode="light"] { --ix-color-bg: #fff; --ix-color-fg: #111827; }
+  :root[data-ix-mode="dark"]  { --ix-color-bg: #0b0f17; --ix-color-fg: #f4f6fb; }
+  ix-slide { background: var(--ix-color-bg); color: var(--ix-color-fg); }
+  h1 { font-size: calc(8 * var(--ix-unit)); }
+</style>
+</head>
+<body>
+  <ix-slide id="title">
+    <h1 ix-morph="headline" ix-role="title">Q3 Board Update</h1>
+    <p ix-at="point" ix-enter="fade">Revenue up 42%</p>
+    <p ix-only="reel" ix-enter="fade">Follow for the full story</p>
+    <img ix-hide="video print" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Presenter QR code">
+  </ix-slide>
+  <ix-slide id="growth" duration="auto" wait-for="narration points" dwell="normal">
+    <h2 ix-morph="headline" ix-at="0s" ix-enter="rise 0.6s">Growth</h2>
+    <ul ix-points="each" ix-role="bullets" ix-text-fit="wrap">
+      <li ix-enter="fade">Enterprise +61%</li>
+      <li ix-enter="fade">SMB +18%</li>
+    </ul>
+    <div ix-role="decorative" ix-export="skip"></div>
+    <ix-notes>Enterprise is the story.</ix-notes>
+  </ix-slide>
+  <ix-slide id="film" points="auto" mode="dark">
+    <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Product still">
+    <video src="https://cdn.example.com/film-4k.mp4" ix-fallback="media/film-720p.mp4" ix-hash="sha256:0000000000000000000000000000000000000000000000000000000000000000" muted></video>
+  </ix-slide>
+</body>
+</html>

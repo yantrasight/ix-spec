@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://www.yantrasight.com/ix/draft/schemas/ix-history.schema.json",
+  "$comment": "Working draft for review and testing. It may change before 1.0 and carries no compatibility promise. Licensed MIT, so you are free to share it and build test implementations.",
+  "title": "IX deck history index (history/index.json, spec §12a)",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "revision",
+      "date"
+    ],
+    "properties": {
+      "revision": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "date": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "author": {
+        "type": "string"
+      },
+      "via": {
+        "type": "string"
+      },
+      "summary": {
+        "type": "string"
+      },
+      "changed": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "label": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "snapshot": {
+        "type": "string",
+        "description": "Path of the full snapshot folder (e.g. history/r13/) or patch file."
+      },
+      "revisionId": {
+        "type": "string",
+        "pattern": "^sha256:[A-Fa-f0-9]{64}$"
+      },
+      "kind": {
+        "anyOf": [
+          {
+            "enum": [
+              "save",
+              "live-patch",
+              "upgrade"
+            ]
+          },
+          {
+            "type": "string",
+            "pattern": "^x-"
+          }
+        ],
+        "description": "IX 0.4: what produced the entry."
+      },
+      "origin": {
+        "type": "object",
+        "description": "IX 0.4: who or what made the change.",
+        "properties": {
+          "type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "person",
+                  "ai"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "^x-"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "via": {
+            "type": "string"
+          }
+        }
+      },
+      "approval": {
+        "type": "object",
+        "description": "IX 0.4: how the change was approved (spec §11c).",
+        "properties": {
+          "by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "person",
+                  "auto",
+                  "none"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "^x-"
+              }
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "patches": {
+        "type": "array",
+        "description": "IX 0.4: the live-patch operations of spec §6a.",
+        "items": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "insert-slide",
+                    "replace-slide",
+                    "replace-slot",
+                    "hide-slide"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^x-"
+                }
+              ]
+            },
+            "slide": {
+              "type": "string"
+            },
+            "after": {
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "baseHash": {
+        "type": "object",
+        "description": "IX 0.4: content hash (spec §2.4) of each changed slide before the change, keyed by slide id.",
+        "additionalProperties": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        }
+      }
+    }
+  }
+}

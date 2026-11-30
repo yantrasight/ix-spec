@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Yantrasight one-pager</title>
+<script type="application/ix+json">
+{
+  "ix": "0.3",
+  "id": "urn:uuid:5b0a2e44-1c7d-4f3e-a8b1-9f2c6d3e7a10",
+  "revision": 1,
+  "title": "Yantrasight one-pager",
+  "kind": "one-pager",
+  "page": { "size": "A4", "orientation": "portrait", "bleed": "3mm" },
+  "formats": ["9:16", "4:5"],
+  "theme": { "modes": ["light"], "defaultMode": "light" },
+  "cuts": [ { "id": "client", "title": "Client copy", "slides": { "include": ["front"] } } ]
+}
+</script>
+<style>
+  :root { --ix-color-bg: #ffffff; --ix-color-fg: #14213d; --ix-color-accent: #e4572e; }
+  ix-slide { background: var(--ix-color-bg); color: var(--ix-color-fg); padding: 18mm; box-sizing: border-box; font-family: Inter, Arial, sans-serif; }
+  h1 { font-size: 28pt; margin: 0 0 6mm; color: var(--ix-color-accent); }
+  [data-ix-medium="print"] .screen-only { display: none; }
+  /* §4.5.3 screen formats: the paper layout above is for print; phones get their own layout on a 540 px wide canvas. */
+  [data-ix-format="9:16"] ix-slide, [data-ix-format="4:5"] ix-slide { padding: 48px 36px; }
+  [data-ix-format="9:16"] h1 { font-size: 48px; line-height: 1.05; margin-bottom: 24px; }
+  [data-ix-format="9:16"] p { font-size: 22px; line-height: 1.4; }
+  [data-ix-format="4:5"] h1 { font-size: 40px; }
+  [data-ix-format="4:5"] p { font-size: 20px; }
+</style>
+</head>
+<body>
+  <ix-slide id="front">
+    <h1 ix-role="title">AI transformation, done properly</h1>
+    <p ix-role="body">Strategy, data platforms and production AI for mid-size enterprises.</p>
+    <p class="screen-only" ix-only="screen">Tap to book a call.</p>
+    <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" ix-role="decorative">
+  </ix-slide>
+  <ix-slide id="back">
+    <h2 ix-role="title">Contact</h2>
+    <p ix-only="print">Scan the code to book a call.</p>
+  </ix-slide>
+</body>
+</html>

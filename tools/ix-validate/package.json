@@ -1,0 +1,18 @@
+{
+  "name": "ix-validate",
+  "version": "0.4.0-draft",
+  "private": true,
+  "description": "Reference conformance checker for the IX Open Presentation Format (0.4 draft)",
+  "bin": {
+    "ix-validate": "ix-validate.js",
+    "ix-hash": "ix-hash.js"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "jszip": "^3.10.2",
+    "parse5": "^7.3.0"
+  },
+  "license": "MIT",
+  "repository": "github:yantrasight/ix-spec"
+}

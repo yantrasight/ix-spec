@@ -1,0 +1,42 @@
+{
+  "ix": "0.4",
+  "id": "urn:uuid:5a1c0f1e-4b0a-4d8e-9a55-0c2f7d2a9b44",
+  "title": "Orbit launch brief",
+  "revision": 1,
+  "lang": "en",
+  "kind": "pitch",
+  "description": "A three-slide launch brief for Orbit, with an AI index, one control and a rights block.",
+  "keywords": [
+    "orbit",
+    "launch"
+  ],
+  "aiFields": [
+    "description",
+    "keywords"
+  ],
+  "rights": {
+    "license": {
+      "id": "CC-BY-4.0",
+      "url": "https://creativecommons.org/licenses/by/4.0/",
+      "text": "rights/license.txt"
+    },
+    "copyright": {
+      "holder": "Example Co",
+      "year": 2026,
+      "notice": "© 2026 Example Co",
+      "attribution": "Orbit launch brief by Example Co"
+    },
+    "change": {
+      "default": "approve"
+    },
+    "ai": {
+      "read": "allow",
+      "quote": "allow",
+      "modify": "slots",
+      "train": "deny"
+    }
+  },
+  "ai": {
+    "index": "ai/ai.json"
+  }
+}

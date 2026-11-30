@@ -1,0 +1,91 @@
+{
+  "ixAi": "0.4",
+  "deck": {
+    "id": "urn:uuid:5a1c0f1e-4b0a-4d8e-9a55-0c2f7d2a9b44",
+    "revision": 1
+  },
+  "brief": {
+    "purpose": "Brief the sales team on the Orbit launch.",
+    "audience": "Sales and customer success",
+    "tone": "Plain and confident",
+    "language": "en",
+    "duration": "5 minutes",
+    "mustSay": [
+      "Orbit Pro is $49 per seat per month."
+    ],
+    "notCovered": "Say that this brief does not cover the question, and point to the product owner."
+  },
+  "nodes": [
+    {
+      "id": "launch",
+      "kind": "section",
+      "title": "Orbit launch brief",
+      "summary": "Why Orbit launches, what it costs and what to do next.",
+      "children": [
+        {
+          "id": "title",
+          "kind": "slide",
+          "ref": "title",
+          "title": "Orbit",
+          "summary": "Title slide for the Q4 Orbit launch brief.",
+          "answers": [
+            "What is this deck about?"
+          ],
+          "hash": "sha256:1d4d7aa7112aa7e60851b8cf87ff9303e62b02f0224330035066971a9d9347dd"
+        },
+        {
+          "id": "pricing",
+          "kind": "slide",
+          "ref": "pricing",
+          "title": "Pricing",
+          "summary": "Orbit Pro costs $49 per seat per month.",
+          "answers": [
+            "How much does Orbit cost?",
+            "What is the price of Orbit Pro?"
+          ],
+          "facts": [
+            {
+              "claim": "Orbit Pro price",
+              "value": "$49 per seat per month",
+              "source": "pricing"
+            }
+          ],
+          "hash": "sha256:a3fde63ff1afa70c9cde4aed07432b25bc39a004d5bb8c9ad2a2daf297267503"
+        },
+        {
+          "id": "next-steps",
+          "kind": "slide",
+          "ref": "next-steps",
+          "title": "Next steps",
+          "summary": "Book a demo this week.",
+          "answers": [
+            "What should I do next?"
+          ],
+          "hash": "sha256:574d5d0d94e8aca09049190ce271b5b70d54cb02ae8b1f0b67e70bab429e6858"
+        }
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "id": "book-demo",
+      "slide": "next-steps",
+      "label": "Book a demo",
+      "type": "button",
+      "does": "Starts the demo booking flow."
+    }
+  ],
+  "rules": {
+    "voice": "Short sentences, no jargon.",
+    "avoid": [
+      "Discounts",
+      "Roadmap dates"
+    ]
+  },
+  "aiFields": [
+    "brief",
+    "nodes",
+    "controls",
+    "rules"
+  ]
+}

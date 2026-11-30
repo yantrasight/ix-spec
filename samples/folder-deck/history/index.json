@@ -1,0 +1,5 @@
+[
+  { "revision": 1, "date": "2026-11-26T09:00:00Z", "via": "claude-mcp", "summary": "Created deck", "changed": ["intro", "close"] },
+  { "revision": 2, "date": "2026-11-27T10:15:00Z", "via": "impressionx", "author": "Example Author", "summary": "Added narration script", "changed": ["intro"], "label": "Sent to board", "snapshot": "history/r2/" },
+  { "revision": 3, "date": "2026-11-28T06:40:00Z", "via": "claude-mcp", "summary": "Reworded intro", "changed": ["intro"] }
+]

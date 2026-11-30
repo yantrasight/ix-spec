@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI layer sample</title>
+<script type="application/ix+json">
+{ "ix": "0.4", "id": "urn:uuid:00000000-0000-4000-8000-000000000004", "title": "AI layer sample", "revision": 1,
+  "rights": { "license": "CC0-1.0", "change": { "default": "open" } } }
+</script>
+<script type="application/ix-ai+json">
+{
+  "ixAi": "0.4",
+  "brief": {
+    "purpose": "Show the embedded form of the AI layer."
+  },
+  "nodes": [
+    {
+      "id": "hello",
+      "kind": "slide",
+      "ref": "hello",
+      "summary": "A greeting slide.",
+      "hash": "sha256:ec00f85979fb45b3a6e4fdfb151f7c66126fdd8cdbbdebaa3dce178a18c97118"
+    },
+    {
+      "id": "answer",
+      "kind": "slide",
+      "ref": "answer",
+      "summary": "States that the answer is 42.",
+      "answers": [
+        "What is the answer?"
+      ],
+      "hash": "sha256:10a4006c021f4e7d0a7a78a5237d4751e7450ec0bbf2a909e740757485d90199"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+  <ix-slide id="hello">
+    <h1>Hello, AI layer</h1>
+  </ix-slide>
+  <ix-slide id="answer">
+    <p>The answer is 42.</p>
+  </ix-slide>
+</body>
+</html>

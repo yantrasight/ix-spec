@@ -1,0 +1,75 @@
+{
+  "minimal.ix.html": {
+    "conforming": true
+  },
+  "full.ix.html": {
+    "conforming": true
+  },
+  "page-a4.ix.html": {
+    "conforming": true
+  },
+  "legacy-v0.1.ixd.html": {
+    "conforming": true
+  },
+  "folder-deck": {
+    "conforming": true
+  },
+  "folder-deck.ix": {
+    "conforming": true
+  },
+  "needs-attention.ix.html": {
+    "conforming": false,
+    "codes": [
+      "slide-id-duplicate",
+      "offline",
+      "voice-consent",
+      "unknown-field"
+    ]
+  },
+  "needs-attention-0.3.ix.html": {
+    "conforming": false,
+    "codes": [
+      "offline",
+      "removed-field",
+      "cut-id-reserved",
+      "cut-id-duplicate",
+      "cut-format",
+      "cut-unknown-slide",
+      "voice-choice",
+      "page-frame-mismatch",
+      "attr-value"
+    ]
+  },
+  "unmarked-plain.html": {
+    "conforming": false,
+    "codes": [
+      "no-manifest",
+      "no-slide-marks"
+    ]
+  },
+  "upgrade/draft-0.3-outputs.ix.html": {
+    "conforming": false,
+    "codes": [
+      "removed-field"
+    ]
+  },
+  "folder-deck-0.4": {
+    "conforming": true
+  },
+  "folder-deck-0.4.ixd": {
+    "conforming": true
+  },
+  "ai-layer-0.4.ix.html": {
+    "conforming": true
+  },
+  "needs-attention-0.4.ix.html": {
+    "conforming": false,
+    "codes": [
+      "attr-value",
+      "schema",
+      "ai-node-duplicate",
+      "ai-ref-missing",
+      "ai-control-slide"
+    ]
+  }
+}

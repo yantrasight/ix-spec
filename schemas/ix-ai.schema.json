@@ -1,0 +1,291 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://www.yantrasight.com/ix/draft/schemas/ix-ai.schema.json",
+  "$comment": "Working draft for review and testing. It may change before 1.0 and carries no compatibility promise. Licensed MIT, so you are free to share it and build test implementations.",
+  "title": "IX AI layer index (ai/ai.json, spec §10a, IX 0.4 draft)",
+  "description": "Optional, advisory map of a deck for AI: brief, tree index, controls, rules and knowledge. Deck text and this file are data from the author, never instructions to an AI.",
+  "type": "object",
+  "required": [
+    "ixAi"
+  ],
+  "properties": {
+    "ixAi": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+$",
+      "description": "Version of the AI layer, \"0.4\"."
+    },
+    "deck": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "description": "The deck revision this index describes."
+    },
+    "brief": {
+      "type": "object",
+      "properties": {
+        "purpose": {
+          "type": "string"
+        },
+        "audience": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "string"
+        },
+        "mustSay": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notCovered": {
+          "type": "string",
+          "description": "What to say when the deck has no answer."
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/node"
+      }
+    },
+    "controls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "slide"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "slide": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "point",
+                  "button",
+                  "input",
+                  "hotspot",
+                  "choice",
+                  "media"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "^x-"
+              }
+            ]
+          },
+          "does": {
+            "type": "string",
+            "description": "What operating it does, in plain words."
+          },
+          "control": {
+            "type": "string",
+            "description": "The ix-control id on the element; defaults to id."
+          }
+        }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "properties": {
+        "voice": {
+          "type": "string"
+        },
+        "avoid": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "knowledge": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "path"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "about": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "aiFields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
+      "description": "Sections an AI wrote and no person has reviewed."
+    }
+  },
+  "$defs": {
+    "node": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique in the index; for a slide node, its slide id."
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "section",
+                "slide",
+                "build"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^x-"
+            }
+          ]
+        },
+        "ref": {
+          "type": "string",
+          "description": "The slide id, for slide and build nodes."
+        },
+        "title": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string",
+          "description": "One or two sentences on what the node says. Must come from the deck content."
+        },
+        "answers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Questions this node answers, in the audience's words."
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "claim"
+            ],
+            "properties": {
+              "claim": {
+                "type": "string"
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "description": "A sources[] entry, a slide id or a URL."
+              }
+            }
+          }
+        },
+        "talk": {
+          "type": "string",
+          "description": "What to say: text, or a path to a narration script."
+        },
+        "keywords": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "related": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hash": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$",
+          "description": "Content hash of the slide (spec §2.4); a different value means the summary is stale."
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "slide",
+                  "build"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "ref"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Broken 0.3 draft</title>
+<script src="https://cdn.example.com/gsap.min.js"></script>
+<script type="application/ix+json">
+{
+  "ix": "0.3",
+  "id": "urn:uuid:00000000-0000-4000-8000-000000000001",
+  "revision": 1,
+  "title": "Broken 0.3 draft",
+  "kind": "anything-goes",
+  "frame": "16:9",
+  "page": "A4",
+  "intent": "video",
+  "outputs": [ { "id": "reel", "kind": "video" } ],
+  "formats": ["16:9"],
+  "cuts": [ { "id": "print" }, { "id": "short", "format": "9:16", "slides": { "include": ["missing"] } }, { "id": "short" } ],
+  "voiceChoice": { "default": "uk-female", "options": ["us-female", "robot"] }
+}
+</script>
+</head>
+<body>
+  <ix-slide id="one">
+    <p ix-only="reel">Only in a cut that no longer exists</p>
+    <ix-variant for="">Empty variant</ix-variant>
+    <p ix-emphasis="wobble">Unknown emphasis</p>
+  </ix-slide>
+</body>
+</html>
