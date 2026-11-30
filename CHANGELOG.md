@@ -16,7 +16,7 @@ Four drafts, none frozen. 1.0 is the first release the additive-only rule binds 
 
 | Version | Date | Name in the spec | What it is | Status |
 |---|---|---|---|---|
-| 0.4 | 30 Nov 2026 | IX Open Presentation Format | `.ixd` package, creation rules, AI layer, rights, controls and change markers, live patching | Current draft |
+| 0.4 | 30 Nov 2026 | IX Open Presentation Format | `.ixd` package, creation rules, AI layer, rights, advisory, modules, signing, interactions, data sources, live patching | Current draft |
 | 0.3 | 28 Nov 2026, changed in place through 29 Nov | IX Open Presentation Format | Pages and print sizes, cuts and mediums, offline media rule, descriptive metadata, ratio-first pages | Superseded by 0.4, still read |
 | 0.2 | 28 Nov 2026 | ImpressionX Open Presentation Format | Freedom-first rewrite: plain HTML with `ix-slide`, timeline, narration, responsive canvas, light and dark | Superseded, still read |
 | 0.1 | 26 Nov 2026 (file date) | ImpressionX Deck Format (IXD) | Locked-down slide package with a manifest, capability profiles and click-step builds | Superseded, still read |
@@ -34,13 +34,34 @@ Schema means the JSON Schema files (`ix-deck`, `ix-history`, and the new `ix-ai`
 | 5 | Rights (§11c) | Schema and spec | Manifest `rights`: license (SPDX), copyright, credits, change levels `locked`, `approve`, `slots`, `open`, and advisory AI-use flags (`read`, `quote`, `modify`, `train`). The old `license` string stays valid. The license wins in a conflict |
 | 6 | Live patching (§6a, §12a) | Spec and history schema | A running player may add or rewrite a slide without losing its place, checked against the rights first. Patches are throwaway unless saved as a revision or a variation, and are logged in history |
 | 7 | Creating IX files (§2.4) | Spec | Reserved folder layout, file formats, naming rules, writer rules and the slide content hash. Reference tools `ix-pack` and `ix-hash` |
+| 8 | Safe reading, answer policy, typed controls, AI role (§10a) | Spec and schema | Five rules for AI that reads a deck (mark the data, a tool-less reader, controls as the only actions, hard blocks, filter before prompting). `brief` gains `scope`, `handoff`, `languages`, `cite` and the `aiRole` ceiling; the presenter picks off, text, co-speaker or presenter per show. Controls gain `name`, `description` and `inputSchema`, the shape of an MCP or WebMCP tool |
+| 9 | AI-use flags aligned with IETF AIPREF (§11c) | Schema and spec | `search` added, `y` and `n` accepted, a mapping to `train-ai`, `ai-use` and `search`, most restrictive wins, unknown labels ignored (a mapping note, not a dependency: the draft has no consensus yet) |
+| 10 | Text of a slide (§10a) | Spec | One extraction order for every reader: visible text, alt text, ARIA labels, speaker notes, narration transcript. No Markdown twin is shipped |
+| 11 | Provenance slot (§2.4) | Spec | `META-INF/` in `.ixd` and a `c2pa` script in the head of a single file are reserved for a C2PA manifest; signing itself waits for 0.5 |
+| 12 | Live patch preview and origin (§6a) | Spec | An AI patch shows in presenter view first and reaches the audience only when approved; `data-ix-origin` marks AI-made slides |
+| 13 | Viewer advisory (§11d, §7.6) | Schema and spec | Optional `advisory` block and `ix-advisory` attribute: minimum age, descriptors, allowed and denied regions. Labels, not DRM; players and AI follow them; nothing limits what an author may create |
+| 14 | Your own data and extensions (§12c) | Schema and spec | A free `meta` block, self-describing extensions (`$about`, `$schema`, never fetched automatically), the `data-*` and `x-` attribute rule, `x-vendor-` names and an optional public register (`EXTENSIONS.md`) |
+| 15 | Core and 13 optional modules (§3a) | Spec | The spec is a small core plus modules (page, motion, narration, semantics, cuts, history, ai, rights, safety, provenance, accessibility, interaction, data). A deck may name the ones it uses in an optional `uses` list; the list is a hint, never a limit. Written as parts in `spec/parts/`; the full text is assembled from them |
+| 16 | Optional `profile` (§3a) | Schema | `deck`, `page` or `video` tells a player how to open a file. Old v0.1 values (`static`, `interactive`, `trusted`) are still read and ignored |
+| 17 | Per-slide notes (§10a) | Spec | A hidden `<ix-about>` inside a slide carries that slide's summary, answers, facts and keywords for AI. `ai/ai.json` keeps only the deck-wide brief, outline, controls, rules and knowledge. The slide hash leaves `ix-about` out, so editing a note never makes a slide look changed |
+| 18 | Signing (§12d) | Spec and tool | Optional Ed25519 signature over the SHA-256 of every file: `META-INF/ix-signature.json` or an `ix-signature+json` block. States signed, modified, invalid, unsigned; never blocks opening. `ix-sign` reference tool |
+| 19 | Accessibility metadata (§12f) | Schema and spec | Optional declarations: language, reading order, captions, alt-text coverage, reduced-motion version |
+| 20 | Threat model (§8a) | Spec | One page on what a deck can and cannot do to a player, and which risks the format leaves to the player |
+| 21 | Portrait (§4.4.4) | Spec | A 9:16 page reflows by default; a portrait variant is optional |
+| 22 | Interactions (§10b) | Schema and spec | `interactions[]` (poll, quiz, form, hotspot) built on typed `ix-control`s. A deck cannot call an AI model or an MCP tool; that stays in the player, within the rights block |
+| 23 | Data sources (§9a) | Schema and spec | `data[]`, the `ix-data` attribute and a `data/` folder keep a snapshot of an API response so a deck stays offline and honest about its source |
+| 24 | One edit operation format (§12e) | Spec and history schema | Live patches, history and AI edits share one list of operations (eight kinds) with a base hash |
+| 25 | Timed narration marks (§5.2.7) | Schema and spec | `marks[]` ties words in a narration to builds on the timeline |
+| 26 | Behaviour moved out of the spec | Spec | What a player does (safe reading, AI roles, advisory handling, live patch approval, trust memory) is each vendor's own work. The spec only says what a deck declares; the non-normative `ix-player-guidelines.md` carries the rest |
 
 Also in 0.4:
 - Versioning text rewritten: numbered drafts may change; the additive rule binds from 1.0 (§12). Drafts are published as public working drafts.
 - Schema ids moved from impressionx.ai to `www.yantrasight.com` (draft path; a vendor-neutral name stays open, Q4).
 - The spec text is licensed CC BY 4.0.
 - Decision A6 (28 Nov) is reversed on purpose: `.ixd` is the package extension again, as in 0.1, and `.ix` is read-only legacy.
-- Validator: reads `.ixd`, checks `rights`, the AI layer (references, stale hashes, controls), `ix-control` and `ix-change`, and package naming (case collisions, `exports/`).
+- Validator: also checks `uses`, `profile`, `ix-about` notes (hidden, stale, duplicates), interactions, data sources, narration marks, and verifies signatures (warnings only).
+- Validator: reads `.ixd`, checks `rights`, `advisory`, the AI layer (references, stale hashes, controls, typed control schemas), `ix-control`, `ix-change` and `ix-advisory`, and package naming (case collisions, `exports/`).
+- ImpressDeck (tools, not format): `ix_update_ai` and `ai_node` on `ix_update_slide` and `ix_add_slides` keep the AI layer fresh on every edit; deleting a slide removes its node; `ix_validate` points at the fix for `ai-stale`; `ix_create_deck` takes `advisory`.
 
 ## 0.2 to 0.3
 
@@ -125,7 +146,7 @@ Upgrade path (each step is idempotent, only the manifest and slide ids are touch
 | 0.1 | `ixVersion` to `ix`, `profile` removed, `canvas` object to a `WxH` string | v0.1 slide markup stays as it is |
 | 0.2 | Adds `id`, `generator` object, theme locked to the deck's current mode, unique slide ids | Nothing; the look is unchanged |
 | 0.3 draft | `intent` and `outputs[]` become `defaults` and `cuts[]` | Reserved cut ids; choose a cut when presenting |
-| 0.3 to 0.4 | `ix` set to 0.4; a `.ix` package is written as `.ixd` | The authoring tool adds the optional `ai/` index and `rights` afterwards; nothing else is rewritten |
+| 0.3 to 0.4 | `ix` set to 0.4; `profile` and `uses` inferred; first-draft AI nodes move into per-slide `ix-about`; a `.ix` package is written as `.ixd`; the original is kept as the previous history revision | Slide markup is untouched (slide hashes match before and after); the authoring tool adds `rights` afterwards if wanted |
 
 ## Decisions applied while writing 0.4
 
@@ -142,3 +163,5 @@ Upgrade path (each step is idempotent, only the manifest and slide ids are touch
 | Audit fix: names differing only by letter case | A warning, never an error, and `ix-pack pack` warns and continues (unpacking refuses, to avoid overwriting files) |
 | Audit fix: an author's own `ai/ai.json` | Treated as the AI layer only when it has an `ixAi` field or the manifest points to it; otherwise left alone |
 | Audit fix: what `approve` binds | Only an AI or tool acting on its own initiative or for someone else (a live patch, an assistant on a deck it was handed). It never limits the author: editing by hand is never blocked or warned, and a person's own request to their AI is the approval. With no level declared, no limit is declared |
+| `profile` already existed in v0.1 (static, interactive, trusted) | The name is reused for `deck`, `page`, `video`; the old values are read and ignored, and the upgrade removes only them |
+| Where does player behaviour live? | Outside the spec. The spec states what a deck declares; `ix-player-guidelines.md` (non-normative) describes what players may do, so vendors stay free to differ |

@@ -5,7 +5,8 @@
   "description": "Reference conformance checker for the IX Open Presentation Format (0.4 draft)",
   "bin": {
     "ix-validate": "ix-validate.js",
-    "ix-hash": "ix-hash.js"
+    "ix-hash": "ix-hash.js",
+    "ix-sign": "ix-sign.js"
   },
   "dependencies": {
     "ajv": "^8.20.0",

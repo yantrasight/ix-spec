@@ -5,7 +5,8 @@
 <title>Broken 0.4 draft</title>
 <script type="application/ix+json">
 { "ix": "0.4", "id": "urn:uuid:00000000-0000-4000-8000-000000000005", "title": "Broken 0.4 draft", "revision": 1,
-  "rights": { "license": "CC-BY-ND-4.0", "change": { "default": "open" }, "ai": { "read": "sometimes" } } }
+  "rights": { "license": "CC-BY-ND-4.0", "change": { "default": "open" }, "ai": { "read": "sometimes" } },
+  "advisory": { "minAge": 200, "regions": { "allow": ["India", "IN"], "deny": ["IN"] } } }
 </script>
 <script type="application/ix-ai+json">
 { "ixAi": "0.4",
@@ -13,11 +14,11 @@
     { "id": "one", "kind": "slide", "ref": "one", "summary": "Old summary.", "hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000" },
     { "id": "one", "kind": "slide", "ref": "gone", "summary": "Points at a slide that does not exist." }
   ],
-  "controls": [ { "id": "c1", "slide": "nowhere" }, { "id": "c2", "slide": "one", "control": "missing-button" } ] }
+  "controls": [ { "id": "c1", "slide": "nowhere", "name": "dup", "inputSchema": { "type": 5 } }, { "id": "c3", "slide": "one", "name": "dup" }, { "id": "c2", "slide": "one", "control": "missing-button" } ] }
 </script>
 </head>
 <body>
-  <ix-slide id="one" ix-change="maybe">
+  <ix-slide id="one" ix-change="maybe" ix-advisory="min-age=abc deny=XX,yy">
     <p>One slide, with an unknown change level.</p>
     <button ix-control="a">A</button>
     <button ix-control="a">A again</button>

@@ -25,7 +25,9 @@ const JSZip = require('jszip');
 const SCHEMA = require(path.join(__dirname, '..', '..', 'schemas', 'ix-deck.schema.json'));
 const HISTORY_SCHEMA = require(path.join(__dirname, '..', '..', 'schemas', 'ix-history.schema.json'));
 const AI_SCHEMA = require(path.join(__dirname, '..', '..', 'schemas', 'ix-ai.schema.json'));
-const { contentHash } = require('./ix-hash');
+const { hashSlideNode } = require('./ix-hash');
+const MODULES = ['page', 'motion', 'narration', 'semantics', 'cuts', 'history', 'ai', 'rights', 'safety', 'provenance', 'accessibility', 'interaction', 'data'];
+const ABOUT_SLOTS = ['summary', 'answer', 'fact', 'keyword', 'talk'];
 const KNOWN_VERSION = [0, 4];
 const MIME = 'application/vnd.impressionx+zip';
 const MIME_V01 = 'application/vnd.impressionx.deck+zip';
@@ -42,7 +44,7 @@ const ELEMENT_ENUMS = {
   'ix-change': ['locked', 'approve', 'slots', 'open']
 };
 // Draft version each manifest field arrived in (spec §12 "Field versions"). Fields not listed are 0.1/0.2.
-const SINCE = { page: [0, 3], kind: [0, 3], cuts: [0, 3], voiceChoice: [0, 3], revisionId: [0, 3], derivedFrom: [0, 3], rights: [0, 4], ai: [0, 4] };
+const SINCE = { page: [0, 3], kind: [0, 3], cuts: [0, 3], voiceChoice: [0, 3], revisionId: [0, 3], derivedFrom: [0, 3], rights: [0, 4], ai: [0, 4], advisory: [0, 4], meta: [0, 4], uses: [0, 4], profile: [0, 4], accessibility: [0, 4], interactions: [0, 4], data: [0, 4] };
 const STD_VOICES = ['us-f1', 'us-f2', 'uk-f1', 'us-m1', 'us-m2', 'uk-m1', 'in-f1', 'in-f2', 'in-f3', 'in-m1', 'in-m2', 'in-m3', 'us-female', 'us-male', 'in-female', 'in-male'];
 // Fields removed while 0.3 was drafted in place (nothing shipped). ix-upgrade converts them.
 const REMOVED = { intent: 'use defaults.points / narration.defaultMode; run ix-upgrade', outputs: 'replaced by cuts[] (spec §11a); export settings go to extensions["x-impressdeck"]; run ix-upgrade' };
@@ -180,6 +182,7 @@ function scanHtml(doc, r, srcName) {
 
 function checkManifest(m, r, where, modern, declared) {
   if (m.ixVersion && !m.ix) r.info('legacy-v01', '"ixVersion" is the v0.1 draft name; use "ix".', where);
+  if (typeof m.profile === 'string' && ['static', 'interactive', 'trusted'].includes(m.profile)) r.info('legacy-v01', `"profile": "${m.profile}" is the v0.1 draft capability profile; it is read but has no effect. IX 0.4 uses profile for deck, page or video (spec §3a).`, where);
   if (!validateManifestSchema(m)) {
     for (const e of validateManifestSchema.errors) {
       if (e.keyword === 'if' || e.keyword === 'anyOf') continue;
@@ -217,6 +220,7 @@ function checkManifest(m, r, where, modern, declared) {
     if (vc.default && !vc.options.includes(vc.default)) r.error('voice-choice', `voiceChoice.default "${vc.default}" is not one of voiceChoice.options (spec §5.2.6a).`, where);
     for (const o of vc.options) if (!STD_VOICES.includes(o) && !roles.includes(o) && !o.startsWith('x-')) r.error('voice-choice', `voiceChoice option "${o}" is not a standard id (${STD_VOICES.join(', ')}), a role in voices, or x- (spec §5.2.6a).`, where);
   }
+  if (Array.isArray(m.uses)) for (const u of m.uses) if (typeof u === 'string' && !MODULES.includes(u) && !u.startsWith('x-')) r.info('uses-unknown', `uses lists "${u}", which is not a module of IX 0.4 (${MODULES.join(', ')}); it is ignored (spec §3a).`, where);
   if (m.transitions) for (const [k, t] of Object.entries(m.transitions)) checkTransition(t, r, `transitions["${k}"]`);
   if (m.defaults && m.defaults.transition) checkTransition(m.defaults.transition, r, 'defaults.transition');
 }
@@ -240,7 +244,7 @@ function lintSlide(n, idx, r, srcName, ctx) {
     ctx.ids.add(id); ctx.idList.push(id);
     const loc2 = n.sourceCodeLocation;
     if (n.tagName === 'ix-slide' && ctx.curSrc && loc2 && typeof loc2.startOffset === 'number' && typeof loc2.endOffset === 'number') {
-      ctx.slideInfo[id] = { hash: contentHash(ctx.curSrc.slice(loc2.startOffset, loc2.endOffset)), controls: new Set() };
+      ctx.slideInfo[id] = { hash: hashSlideNode(ctx.curSrc, n), controls: new Set() };
     } else ctx.slideInfo[id] = { hash: null, controls: new Set() };
   }
   for (const [a, allowed] of Object.entries(ENUMS)) {
@@ -262,7 +266,7 @@ function lintSlide(n, idx, r, srcName, ctx) {
   const tr = attr(n, 'transition') || attr(n, 'data-ix-transition'); if (tr) checkTransition(tr, r, where);
   if (hasAttr(n, 'data-ix-transition')) r.info('legacy-v01', 'data-ix-transition is the v0.1 name; use transition.', where);
 
-  let animated = false, points = 0, hard = 0, noAlt = 0, remote = 0;
+  let animated = false, points = 0, hard = 0, noAlt = 0, remote = 0, aboutCount = 0;
   walkNodes(n, c => {
     if (!c.tagName || (c !== n && isSlide(c))) return;
     const at = attr(c, 'ix-at');
@@ -274,6 +278,24 @@ function lintSlide(n, idx, r, srcName, ctx) {
     for (const a of ['ix-only', 'ix-hide']) { const v = attr(c, a); if (v !== null) { if (!v.trim()) r.error('attr-value', a + ' is empty (list cut ids, formats, ratio classes or mediums).', where); else ctx.targetRefs.push([a, v.trim().split(/\s+/), where]); } }
     if (c.tagName === 'ix-variant') { const v = attr(c, 'for'); if (!v || !v.trim()) r.error('attr-value', '<ix-variant> needs for="…" (cut id, format, ratio class or medium).', where); else ctx.targetRefs.push(['ix-variant for', v.trim().split(/\s+/), where]); }
     for (const [ea, allowed] of Object.entries(ELEMENT_ENUMS)) { const ev = attr(c, ea); if (ev !== null && !allowed.includes(ev) && !ev.startsWith('x-')) r.error('attr-value', `${ea}="${ev}" is not defined (${allowed.join(', ')}, or a custom x- value).`, where); }
+    if (c.tagName === 'ix-about' && c !== n) {
+      aboutCount++;
+      if (!hasAttr(c, 'hidden')) r.warn('about-not-hidden', 'ix-about should carry the hidden attribute, so a renderer that does not know it shows nothing (spec §10a).', where);
+      const slots = {};
+      for (const k of c.childNodes || []) {
+        if (!k.tagName) continue;
+        const sv = attr(k, 'slot');
+        if (!sv || !ABOUT_SLOTS.includes(sv)) { r.info('about-unknown-slot', `An element in ix-about has ${sv ? 'slot="' + sv + '"' : 'no slot'}, which is not one of ${ABOUT_SLOTS.join(', ')}; it is ignored.`, where); continue; }
+        slots[sv] = (slots[sv] || 0) + 1;
+      }
+      for (const one of ['summary', 'talk']) if (slots[one] > 1) r.warn('about-duplicate-slot', `ix-about has ${slots[one]} elements with slot="${one}"; only one is used.`, where);
+      const dh = attr(c, 'data-hash'), info = id && ctx.slideInfo[id];
+      if (info) { info.about = true; if (dh && info.hash && dh !== info.hash) r.warn('ix-about-stale', `The AI notes (ix-about) of slide "${id}" are stale: the slide changed after they were written (spec §10a).`, where); }
+    }
+    const adv = attr(c, 'ix-advisory');
+    if (adv !== null) checkAdvisoryAttr(adv, r, where, ctx);
+    const dsrc = attr(c, 'ix-data');
+    if (dsrc !== null) ctx.dataRefs.push([dsrc.trim(), where]);
     const ctl = attr(c, 'ix-control');
     if (ctl !== null) {
       if (!ctl.trim() || /\s/.test(ctl.trim())) r.error('attr-value', `ix-control="${ctl}" must be one id with no whitespace (spec §7.6).`, where);
@@ -302,6 +324,7 @@ function lintSlide(n, idx, r, srcName, ctx) {
     if (c.tagName === 'aside' && hasAttr(c, 'data-ix-notes')) r.info('legacy-v01', '<aside data-ix-notes> is the v0.1 name; use <ix-notes>.', where);
   });
   ctx.stats.slides++;
+  if (aboutCount > 1) r.warn('about-duplicate', `Slide has ${aboutCount} ix-about elements; use one (spec §10a).`, where);
   if ((animated || ctx.globalAnimated) && points === 0 && !attr(n, 'points')) { ctx.stats.inferred++; r.info('points-inferred', 'Animations but no animation points; points will be inferred at play time (spec §5.1a).', where); }
   if (hard) { ctx.stats.notModeAware++; r.info('not-mode-aware', `${hard} hard-coded colour value(s); won't follow light/dark themes (spec §7.1a).`, where); }
   if (noAlt) r.warn('img-alt', `${noAlt} image(s) without alt text (add alt, ix-alt, or ix-role="decorative").`, where);
@@ -327,6 +350,7 @@ async function checkFiles(deck, m, r) {
     if (m.rights.license && typeof m.rights.license === 'object') check(m.rights.license.text, 'rights.license.text');
     for (const c of m.rights.credits || []) if (c && c.asset) check(c.asset, 'rights credit asset');
   }
+  for (const d of Array.isArray(m.data) ? m.data : []) if (d && typeof d === 'object') { check(d.file, `data source ${d.id} file`); check(d.snapshot, `data source ${d.id} snapshot`); }
   for (const [k, e] of Object.entries(m.media || {})) { check(e.fallback, `media ${k} fallback`); if (e.src && !/^https?:/.test(e.src)) check(e.src, `media ${k}`); }
 
   const hist = await readText(deck, 'history/index.json');
@@ -430,6 +454,79 @@ function checkNaming(deck, r) {
   if (style.length) r.info('name-style', `${style.length} file name(s) in reserved folders are not lowercase ASCII kebab-case (e.g. ${style.slice(0, 3).join(', ')}) (spec §2.4).`);
 }
 
+const REGION_RE = /^[A-Z]{2}$/;
+const DESCRIPTOR_RE = /^[a-z0-9][a-z0-9-]*$/;
+
+// ix-advisory="min-age=18 descriptors=violence,alcohol allow=IN,US deny=CN" (spec 11d)
+function checkAdvisoryAttr(v, r, where, ctx) {
+  const toks = v.trim().split(/\s+/).filter(Boolean);
+  if (!toks.length) { r.error('attr-value', 'ix-advisory is empty (use min-age=, descriptors=, allow= or deny=) (spec §11d).', where); return; }
+  const seen = {};
+  for (const t of toks) {
+    const m = /^(min-age|descriptors|allow|deny)=(\S+)$/.exec(t);
+    if (!m) { r.error('attr-value', `ix-advisory has "${t}"; expected min-age=, descriptors=, allow= or deny= (spec §11d).`, where); continue; }
+    const k = m[1], val = m[2];
+    seen[k] = val;
+    if (k === 'min-age' && !/^[0-9]{1,2}$/.test(val)) r.error('attr-value', `ix-advisory min-age="${val}" must be a whole number of years, 0 to 99 (spec §11d).`, where);
+    if ((k === 'allow' || k === 'deny') && !val.split(',').every(x => REGION_RE.test(x))) r.error('attr-value', `ix-advisory ${k}="${val}" must be comma-separated ISO 3166-1 alpha-2 codes such as IN,US (spec §11d).`, where);
+    if (k === 'descriptors' && !val.split(',').every(x => DESCRIPTOR_RE.test(x))) r.error('attr-value', `ix-advisory descriptors="${val}" must be comma-separated lowercase tokens (spec §11d).`, where);
+  }
+  if (seen.allow && seen.deny) {
+    const a = new Set(seen.allow.split(','));
+    const both = seen.deny.split(',').filter(x => a.has(x));
+    if (both.length) r.warn('advisory-region-conflict', `${both.join(', ')} is both allowed and denied here; deny wins (spec §11d).`, where);
+  }
+  const deckMin = ctx.advisory && Number.isInteger(ctx.advisory.minAge) ? ctx.advisory.minAge : null;
+  if (deckMin !== null && /^[0-9]{1,2}$/.test(seen['min-age'] || '') && +seen['min-age'] < deckMin) r.info('advisory-relax', `min-age=${seen['min-age']} is lower than the deck's minAge ${deckMin}; a slide cannot relax the deck, so ${deckMin} applies (spec §11d).`, where);
+}
+
+function checkAdvisory(m, r, where) {
+  const a = m.advisory;
+  if (!a || typeof a !== 'object' || !a.regions || typeof a.regions !== 'object') return;
+  const allow = new Set(Array.isArray(a.regions.allow) ? a.regions.allow : []);
+  const both = (Array.isArray(a.regions.deny) ? a.regions.deny : []).filter(x => allow.has(x));
+  if (both.length) r.warn('advisory-region-conflict', `${both.join(', ')} is both allowed and denied in advisory.regions; deny wins (spec §11d).`, where);
+}
+
+// IX 0.4 declarations: interactions (spec 10b), data sources (9a), timed narration marks (5.2.7)
+function checkDeclarations(m, r, where, ctx) {
+  const ids = new Set(ctx.idList);
+  const seenI = new Set();
+  for (const it of Array.isArray(m.interactions) ? m.interactions : []) {
+    if (!it || typeof it !== 'object') continue;
+    if (seenI.has(it.id)) r.error('interaction-duplicate', `Interaction id "${it.id}" is used twice (spec §10b).`, where); else seenI.add(it.id);
+    if (it.slide && !ids.has(it.slide)) r.error('interaction-slide', `Interaction "${it.id}" is on slide "${it.slide}", which is not in the deck.`, where);
+    const info = ctx.slideInfo[it.slide], el = it.control || it.id;
+    if (info && !info.controls.has(el)) r.warn('interaction-control', `Interaction "${it.id}" expects an element with ix-control="${el}" on slide "${it.slide}", but none was found.`, where);
+    const optIds = new Set((it.options || []).map(o => o && o.id));
+    if ((it.type === 'poll' || it.type === 'quiz') && !optIds.size) r.error('interaction-shape', `A ${it.type} ("${it.id}") needs options (spec §10b).`, where);
+    if (it.type === 'form' && !(it.fields && it.fields.length)) r.error('interaction-shape', `A form ("${it.id}") needs fields (spec §10b).`, where);
+    if (it.type === 'hotspot' && !(it.targets && it.targets.length)) r.error('interaction-shape', `A hotspot ("${it.id}") needs targets (spec §10b).`, where);
+    for (const c of it.correct || []) if (!optIds.has(c)) r.error('interaction-correct', `Interaction "${it.id}" lists correct answer "${c}", which is not one of its options.`, where);
+    if (it.type === 'quiz' && it.correct && !it.correct.length) r.warn('interaction-correct', `Quiz "${it.id}" has an empty correct list.`, where);
+  }
+  const seenD = new Set(), dataIds = new Set();
+  for (const d of Array.isArray(m.data) ? m.data : []) {
+    if (!d || typeof d !== 'object') continue;
+    if (seenD.has(d.id)) r.error('data-duplicate', `Data source id "${d.id}" is used twice (spec §9a).`, where); else seenD.add(d.id);
+    dataIds.add(d.id);
+    if (d.kind === 'api' || (d.url && !d.file)) {
+      if (!d.url) r.warn('data-api', `Data source "${d.id}" is an api but has no url (spec §9a).`, where);
+      if (!d.snapshot) r.warn('data-offline', `Data source "${d.id}" is an api with no snapshot stored in the deck, so it cannot play offline (spec §9a, §9.1).`, where);
+      else if (!d.fetched) r.info('data-fetched', `Data source "${d.id}" has a snapshot but no fetched date.`, where);
+    } else if (!d.file) r.warn('data-file', `Data source "${d.id}" names no file (spec §9a).`, where);
+  }
+  ctx.dataIds = dataIds;
+  for (const [k, n] of Object.entries(m.narration || {})) {
+    if (!n || typeof n !== 'object' || !Array.isArray(n.marks)) continue;
+    let last = -1;
+    for (const mk of n.marks) {
+      if (mk.slide && !ids.has(mk.slide)) r.error('narration-mark-slide', `Narration "${k}" has a mark at ${mk.t}s on slide "${mk.slide}", which is not in the deck (spec §5.2.7).`, where);
+      if (typeof mk.t === 'number') { if (mk.t < last) r.warn('narration-mark-order', `Narration "${k}" marks are not in time order (spec §5.2.7).`, where); last = mk.t; }
+    }
+  }
+}
+
 function checkRights(m, r, where) {
   const rt = m.rights;
   if (!rt || typeof rt !== 'object') return;
@@ -488,9 +585,14 @@ async function checkAi(deck, m, ctx, scans, r, declared) {
     }
   };
   walk(ai.nodes, []);
-  const missing = ctx.idList.filter(i => !covered.has(i));
+  const missing = ctx.idList.filter(i => !covered.has(i) && !(ctx.slideInfo[i] && ctx.slideInfo[i].about));
   if (ai.nodes && ai.nodes.length && missing.length) r.warn('ai-slide-uncovered', `${missing.length} slide(s) have no node in the AI index (${missing.slice(0, 5).join(', ')}${missing.length > 5 ? ', …' : ''}).`, where);
-  if (!(ai.nodes && ai.nodes.length) && ctx.idList.length) r.info('ai-no-nodes', 'The AI index has no nodes yet; AI will have to read every slide (spec §10a).', where);
+  if (!(ai.nodes && ai.nodes.length) && ctx.idList.length && !ctx.idList.some(i => ctx.slideInfo[i] && ctx.slideInfo[i].about)) r.info('ai-no-nodes', 'The AI index has no nodes yet; AI will have to read every slide (spec §10a).', where);
+  const ctlNames = new Set();
+  for (const c of ai.controls || []) {
+    if (c.name) { if (ctlNames.has(c.name)) r.warn('ai-control-name-duplicate', `Control name "${c.name}" is used twice; names must be unique so an agent can tell controls apart (spec §10a).`, where); ctlNames.add(c.name); }
+    if (c.inputSchema && !ajv.validateSchema(c.inputSchema)) r.error('ai-control-inputschema', `Control "${c.id}" has an inputSchema that is not a valid JSON Schema: ${ajv.errorsText(ajv.errors).slice(0, 160)}`, where);
+  }
   for (const c of ai.controls || []) {
     if (!ids.has(c.slide)) { r.error('ai-control-slide', `Control "${c.id}" is on slide "${c.slide}", which is not in the deck.`, where); continue; }
     const info = ctx.slideInfo[c.slide];
@@ -539,7 +641,7 @@ async function validate(target) {
     for (const e of entries) { const t = await readText(deck, e); if (t !== null) htmlSources.push([e, t]); }
   }
 
-  const ctx = { slideInfo: {}, curSrc: null, dur: {}, targetRefs: [], ids: new Set(), idList: [], linkedWithFallback: 0, modern: false, stats: { slides: 0, inferred: 0, notModeAware: 0, remote: 0 } };
+  const ctx = { slideInfo: {}, dataRefs: [], dataIds: new Set(), curSrc: null, dur: {}, targetRefs: [], ids: new Set(), idList: [], linkedWithFallback: 0, modern: false, stats: { slides: 0, inferred: 0, notModeAware: 0, remote: 0 } };
   const scans = [];
   for (const [name, html] of htmlSources) {
     const doc = parse5.parse(html, { sourceCodeLocationInfo: true });
@@ -555,6 +657,7 @@ async function validate(target) {
   const declared = manifest ? parseVer(manifest.ix || manifest.ixVersion) : null;
   const modern = !!declared && cmpVer(declared, [0, 3]) >= 0;
   ctx.modern = modern;
+  ctx.advisory = manifest && manifest.advisory && typeof manifest.advisory === 'object' ? manifest.advisory : null;
   for (const [name, sc] of scans) if (sc.remoteHead.length) {
     ctx.stats.remote += sc.remoteHead.length;
     if (modern) r.error('offline', `${sc.remoteHead.length} remote script/stylesheet(s) outside slides (${sc.remoteHead.slice(0, 2).join(', ')}${sc.remoteHead.length > 2 ? ', …' : ''}). Vendor them into the deck (spec §9.1).`, name);
@@ -587,6 +690,8 @@ async function validate(target) {
   if (manifest) {
     checkManifest(manifest, r, manifestWhere, modern, declared);
     checkRights(manifest, r, manifestWhere);
+    checkAdvisory(manifest, r, manifestWhere);
+    checkDeclarations(manifest, r, manifestWhere, ctx);
     if (deck.files) await checkFiles(deck, manifest, r);
     checkCrossRefs(manifest, r, ctx, htmlSources.length === 1);
     checkCuts(manifest, r, ctx);
@@ -603,13 +708,25 @@ async function validate(target) {
       if (modern) r.error('attr-value', msg, w); else r.info('attr-value', msg, w);
     }
   }
+  for (const [id, w] of ctx.dataRefs) if (!ctx.dataIds.has(id)) r.warn('data-ref', `ix-data="${id}" does not name a data source declared in the manifest (spec §9a).`, w);
   if (ctx.linkedWithFallback) r.info('linked-media', `${ctx.linkedWithFallback} linked media file(s) with an embedded fallback (spec §9.1).`);
   if (ctx.pauseAlias) r.info('alias', 'ix-at="pause" is a permanent alias of ix-at="point".');
   if (ctx.stepAlias) r.info('legacy-v01', 'data-ix-step is the v0.1 name; read as animation points.');
   if (fragmentSlides) r.info('legacy-v01', `${fragmentSlides} slide(s) are v0.1 per-file fragments; read as one slide each.`);
 
+  // IX 0.4 signing (spec 12d): optional and never blocking. A signed deck that changed is a warning, never an error.
+  let sigStatus = 'unsigned';
+  try {
+    const sg = await require('./ix-sign').verify(target);
+    sigStatus = sg.status;
+    if (sg.status === 'signed') r.info('signature-ok', `Signed by "${sg.signer}" (key ${sg.fingerprint}), unchanged since ${sg.signed} (spec §12d).`);
+    else if (sg.status === 'modified') r.warn('signature-modified', `Signed by "${sg.signer}" (key ${sg.fingerprint}) but modified since: ${[...sg.changed.map(x => 'changed ' + x), ...sg.missing.map(x => 'missing ' + x), ...sg.added.map(x => 'added ' + x)].slice(0, 6).join(', ')} (spec §12d).`);
+    else if (sg.status === 'invalid') r.warn('signature-invalid', `The signature is not valid: ${sg.reason} (spec §12d).`);
+  } catch (e) { /* signing is optional: a problem reading it never fails validation */ }
+
   r.facts = {
     ...ctx.stats,
+    signature: sigStatus,
     container: deck.kind,
     version: declared ? declared.join('.') : null,
     title: manifest && manifest.title || null,

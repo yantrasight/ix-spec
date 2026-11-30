@@ -69,7 +69,8 @@
       "schema",
       "ai-node-duplicate",
       "ai-ref-missing",
-      "ai-control-slide"
+      "ai-control-slide",
+      "ai-control-inputschema"
     ]
   }
 }

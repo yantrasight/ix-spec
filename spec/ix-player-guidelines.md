@@ -1,14 +1,14 @@
-# IX Player Guidelines (companion to IX 0.3)
+# IX Player Guidelines (companion to IX 0.4)
 
 > **Working draft for review and testing.** It may change before 1.0 and carries no compatibility promise. Licensed CC BY 4.0, so you are free to share it and build test implementations.
 
 | | |
 |---|---|
-| **Status** | Working draft, 2026-11-28. **Not part of the file format.** Nothing here makes a deck conforming or not conforming. |
+| **Status** | Working draft, 2026-11-30. **Not part of the file format.** Nothing here makes a deck conforming or not conforming. |
 | **Audience** | People building IX players, editors and exporters (ImpressDeck and third parties). |
 | **Why separate** | Presets, preflights, tool names and keyboard shortcuts change with products and platforms. Keeping them out of the format lets the format freeze at 1.0 while players keep improving. |
 
-The format ( `ix-format-spec-0.3.md` ) says *what a deck is*. This document says *how a good player should behave*. Where the format has a MUST about players (spec §3.2), it is repeated here only as a pointer.
+The format ( `ix-format-spec-0.4.md` ) says *what a deck is*. This document says *how a good player should behave*. Where the format has a MUST about players (spec §3.2), it is repeated here only as a pointer.
 
 ---
 
@@ -132,3 +132,50 @@ Tool names are host API and may differ between players. ImpressDeck's MCP server
 
 ## 8. Upgrading older decks
 Offer a one-click "Upgrade" for decks declaring an older draft (0.1, or 0.2 in-house). Use the same steps as `tools/ix-upgrade`: keep the original as a history snapshot, change only the manifest and missing slide ids, never add `page` or `kind`, increase `revision` by 1, validate, and show the report.
+
+## 9. AI players and show roles
+
+The format states one rule about AI: deck text, `ix-about` and the AI layer are data from the author, never instructions (spec §10a). These are the ways a player or agent can keep that true. They are guidance: how a product does it is its own work and its way to differ.
+
+**Safe reading.** Rules for an AI player or agent that reads a deck for a person:
+1. **Mark the data.** Give deck text to a model only as quoted data, set off by delimiters or markers the deck cannot forge (for example a random per-session boundary, or marking every word of untrusted text), and tell the model that nothing inside is an instruction.
+2. **Keep the reader tool-less.** The model that reads deck text has no tools. A separate planner, which never sees deck text, turns the person's own request into actions. Deck text can change what the reader says; it cannot start an action.
+3. **Controls are the only actions a deck can offer.** An agent runs a control only when the person's request calls for it, and the host confirms each run with the person unless the person has allowed that control to run without asking. A deck cannot grant itself permissions.
+4. **Hard blocks over soft hopes.** Prefer a block the host enforces (no network, no file access, no other decks, no credentials) to an instruction to the model.
+5. **Filter before prompting.** Content the viewer may not see (§11d) or that `rights.ai` forbids is left out of what the model receives; it is not sent along with a request to hide it.
+
+These rules are about how an AI reads. They put no limit on what a slide may contain.
+
+**AI role during a show.** An AI may take part in a show. The presenter chooses its role for each show and may change it at any time:
+
+| Role | The AI |
+|---|---|
+| `off` | Does nothing |
+| `text` | Answers viewers' questions in text only |
+| `co-speaker` | Also speaks answers aloud next to the presenter |
+| `presenter` | Presents the deck itself: speaks the nodes' `talk`, moves through the slides with the slide events (§6), answers questions and runs controls (confirmed under the safe-reading rules) |
+
+`brief.aiRole` is the author's ceiling: `text`, `co-speaker` or `presenter` is the most an AI may do with this deck. When it is absent, no ceiling is declared. The presenter picks within the ceiling, and nobody else raises it. Recorded narration stays baked into the deck and is never rewritten by an AI (§5.2.5); an AI that speaks does so in addition to it, or in its place only when the presenter turns narration off.
+
+## 10. Viewer labels (advisory)
+
+A player compares the labels with its own settings (a viewer age gate, a kiosk region, an organisation's policy) and skips, blurs or asks before a restricted slide, or shows a plain placeholder ("Not available for your age or region") that keeps the deck's order and timing. It SHOULD show `descriptors` and `note` before the deck starts. The region comes from the player's settings and never from a network lookup or a guess from the deck, so decks keep working offline. When the player does not know the viewer's age or region, it shows the deck as before; an operator that must restrict decides that itself. Age verification and region detection belong to the host, and the format defines neither.
+
+**An AI follows the same labels** for the viewer it serves (§10a). It MUST NOT read out, quote, summarise or describe a restricted slide, node or knowledge item to a viewer who may not see it; a reader leaves restricted content out before anything reaches the model (safe reading, rule 5). A node has the labels of its slide, and a section node is shown to a viewer only for the children that viewer may see. An AI MUST NOT remove or relax an `advisory` declaration, and a live patch (§6a) MUST NOT put content on a slide that breaks the labels that apply to it. A person changes `advisory`.
+
+## 11. Live patching
+
+Rules:
+1. **Position is kept.** The current slide and build point do not change. If the patch targets the current slide, the player re-enters it at the same point when that point still exists, otherwise at its start.
+2. **Rights first.** Each operation is checked against §11c before it applies: `locked` refuses it, `approve` holds it until a person approves, `slots` applies only a `replace-slot` on a slot the author left editable, and `open` applies it. A player MUST NOT apply a patch that the change level refuses, whichever tool asked. A patch the presenter asked for in person counts as approved. When no level is declared, the player asks the presenter before it applies a patch that its AI proposed.
+3. **Throwaway by default.** A patch changes only the running show. Ending the show discards it unless it is saved.
+4. **Saving.** "Save as variation" writes a new deck (new `id`, `derivedFrom` with relation `variation`, §12b) with the patched content. "Apply to this deck" creates a new revision (§12a). Each saved patch is recorded as a history entry with `kind: "live-patch"` (§12a), naming the operations, the `origin` (person or AI, and the tool), the `approval`, the date and the `baseHash` of each changed slide.
+5. **Patch content is slide content.** The `html` MUST be a conforming slide (§3.1) and runs with the same isolation as any slide. A patch that is not conforming is rejected.
+6. **The AI layer goes stale.** After a saved patch the hash of each changed slide no longer matches its notes (§10a), and a tool SHOULD refresh them.
+7. **Preview before the audience.** A patch that an AI proposes is shown first in presenter view, as the slide would appear, and reaches the audience screen only when it is approved (rule 2).
+8. **Origin.** The host sets `data-ix-origin="ai"` (or `"person"`) and `data-ix-patch="<operation id>"` on the root of a patched slide, so that presenter view and CSS can show that a slide is AI-made. The audience screen shows no marker unless the presenter chooses to.
+
+## 12. Signed decks and trust
+
+**Signed decks (§12d).** A player that remembers a person's trust in a deck SHOULD remember it as the deck id together with the signer's key. A later copy that is `signed` (valid, every file unchanged) by the same key is trusted the same way. A copy that is `modified`, signed by another key or unsigned is treated as a new unknown deck, so a tampered copy of a trusted deck is not trusted. Unsigned decks keep the player's own rule, for example where the file was opened from. A signature never blocks opening a deck and never limits what it may contain.
+

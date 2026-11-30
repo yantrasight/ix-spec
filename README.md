@@ -12,13 +12,14 @@ IX is meant for humans and AI together: an AI tool (Claude, ChatGPT, Gemini or y
 
 | Path | What it is |
 |---|---|
-| [`spec/`](spec/) | The specification. `ix-format-spec-0.4.md` is normative; `ix-player-guidelines.md` is recommended player behaviour (not part of the format); `history/` holds the earlier drafts 0.1 to 0.3 |
+| [`spec/`](spec/) | The specification. `ix-format-spec-0.4.md` is normative; `parts/` is the same text as a small core plus 13 optional modules (the full file is assembled from them with `tools/spec-parts`); `ix-player-guidelines.md` is recommended player behaviour (not part of the format); `history/` holds the earlier drafts 0.1 to 0.3 |
 | [`schemas/`](schemas/) | JSON Schemas (2020-12): `ix-deck` (manifest), `ix-history` (history index), `ix-ai` (AI layer) |
 | [`samples/`](samples/) | Conforming and deliberately broken sample decks from every draft |
-| [`tools/`](tools/) | Reference tools: `ix-validate` and `ix-hash` (Node.js), `ix-pack` and `ix-upgrade` (Python 3) |
+| [`tools/`](tools/) | Reference tools: `ix-validate`, `ix-hash` and `ix-sign` (Node.js), `ix-pack`, `ix-upgrade` and `spec-parts` (Python 3) |
 | [`conformance/`](conformance/) | What each sample must report (`expected.json`) and the runner that checks it |
 | [`skill/`](skill/) | The IX authoring skill: instructions that teach an AI assistant to write valid IX files |
 | [`players/`](players/) | Reserved for lightweight player libraries (coming later) |
+| [`EXTENSIONS.md`](EXTENSIONS.md) | Optional register of extension names |
 | [`CHANGELOG.md`](CHANGELOG.md) | What changed from 0.1 to 0.4, and the backward-compatibility rules |
 
 ## Quick start

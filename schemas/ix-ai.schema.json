@@ -54,6 +54,64 @@
         "notCovered": {
           "type": "string",
           "description": "What to say when the deck has no answer."
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "enum": [
+                "deck",
+                "deck+knowledge",
+                "open"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^x-"
+            }
+          ],
+          "description": "Where answers may come from: this deck only (default), the deck plus knowledge[], or open (general knowledge, said to be so)."
+        },
+        "handoff": {
+          "type": "string",
+          "description": "What to offer when the deck does not cover the question: a contact, a form, a slide id."
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "BCP 47 languages the AI may answer in; default the deck lang."
+        },
+        "cite": {
+          "anyOf": [
+            {
+              "enum": [
+                "required",
+                "optional"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^x-"
+            }
+          ],
+          "description": "Whether an answer names the slides it came from (default required)."
+        },
+        "aiRole": {
+          "anyOf": [
+            {
+              "enum": [
+                "text",
+                "co-speaker",
+                "presenter"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^x-"
+            }
+          ],
+          "description": "The most an AI may do during a show. The presenter picks the role within it. Absent: no ceiling declared."
         }
       }
     },
@@ -108,6 +166,19 @@
           "control": {
             "type": "string",
             "description": "The ix-control id on the element; defaults to id."
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "description": "Tool-style identifier, unique among the controls (typed control)."
+          },
+          "description": {
+            "type": "string",
+            "description": "What the control does, as an MCP or WebMCP tool description."
+          },
+          "inputSchema": {
+            "type": "object",
+            "description": "JSON Schema for the input the control takes (typed control)."
           }
         }
       }

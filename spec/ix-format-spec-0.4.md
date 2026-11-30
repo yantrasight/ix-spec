@@ -40,7 +40,7 @@ Five principles follow:
 | **L1 — Described** | Add a manifest (title, author, order, notes). | Presenter view, speaker notes, thumbnails, search, sections. |
 | **L2 — Timed** | Add timeline cues, narration tracks, pause points. | Auto-play, voice-over sync, rehearsal, MP4 export with exact timing. |
 | **L3 — Semantic** | Use theme tokens, named placeholders, `ix-diagram`, `ix-chart`, editable layers. | Visual editing by non-coders, one-click re-theme, AI can edit precisely, better PPTX export. |
-| **L4 — AI-ready** | Add the AI layer (`ai/`), `rights`, `ix-control` and `ix-change` (§10a, §11c, §7.6). | AI can answer questions about the deck, drive it and adapt it live, within the rights the author set. |
+| **L4 — AI-ready** | Add the AI layer (`ai/`), `rights`, `advisory`, `ix-control` and `ix-change` (§10a, §11c, §11d, §7.6). | AI can answer questions about the deck, drive it and adapt it live, within the rights the author set. |
 
 A single deck can mix levels per slide: a fully semantic title slide next to a wild hand-coded WebGL slide. **The tool must never "repair" or flatten L0 content into L3.** [A1]
 
@@ -117,7 +117,9 @@ quarterly-review/
 ├── narration/           scripts (.ixs.md), lexicon.json, rendered audio
 ├── ai/                  ai.json and optional knowledge/ (§10a)
 ├── rights/              full license texts and credit files (§11c)
+├── data/                data sources: CSV, Excel, JSON, reference files, API snapshots (§9a)
 ├── history/             index.json and rN/ snapshots (§12a)
+├── META-INF/            reserved for provenance: ix-signature.json (§12d) and C2PA manifests
 └── exports/             outputs; never packaged
 ```
 
@@ -133,8 +135,10 @@ quarterly-review/
 | `narration/lexicon.json` | JSON | §5.2.1 |
 | `media/` | For widest support: PNG, JPEG, WebP, AVIF, SVG; MP4 (H.264 and AAC), WebM; MP3, M4A, OGG, WAV; WOFF2 | §9 |
 | `rights/` | Plain text or Markdown | none |
+| `data/` | CSV, XLSX, JSON; PDF or PPTX kept as reference; API snapshots (JSON) | §9a |
+| `META-INF/` | `ix-signature.json` (§12d); a C2PA manifest such as `content_credential.c2pa` may sit beside it, which this spec does not read | `META-INF/ix-signature.json`: §12d |
 
-A single `.ix.html` file carries the manifest in `<script type="application/ix+json">` and the AI layer in `<script type="application/ix-ai+json">`.
+A single `.ix.html` file carries the manifest in `<script type="application/ix+json">` and the AI layer in `<script type="application/ix-ai+json">`. Two blocks in the `<head>` are reserved for provenance: `<script type="application/ix-signature+json">` (the signature of §12d) and `<script type="application/c2pa">` (a C2PA manifest, which readers ignore). Writers do not put anything else there.
 
 **Naming.**
 - Names in the reserved folders SHOULD match `[a-z0-9][a-z0-9._-]*`: lowercase ASCII letters, digits, dot, hyphen and underscore, with no spaces. A user's own media file names MAY be kept, but writers SHOULD normalise them.
@@ -147,12 +151,12 @@ A single `.ix.html` file carries the manifest in `<script type="application/ix+j
 1. Write a manifest valid for the version it declares, and declare the lowest version whose features the deck uses (§12).
 2. Give every slide a stable id, and never change an id while editing.
 3. Increase `revision` by exactly 1 for each content-changing save (§12a).
-4. When the deck has an AI layer, keep it in step with the content (§10a): when a slide changes, refresh its node or leave the node's `hash` to show that it is stale. It MUST NOT leave a node that describes content that is gone.
+4. When the deck has AI notes or an AI layer, keep them in step with the content (§10a): when a slide changes, refresh its notes or leave their hash to show that they are stale. It MUST NOT leave notes or an outline node that describe content that is gone.
 5. Write only inside the deck root, and write the reserved files in the formats above.
 6. When packing, follow §2.3: `mimetype` first, deterministic order, no `exports/`.
 7. Never put secrets, prompts or personal device data in any file of the deck (§12b).
 
-**Content hash.** The hash of a slide is `sha256:` followed by the lowercase hexadecimal SHA-256 of the UTF-8 bytes of the slide's markup as written in the file, from the opening `<ix-slide` to its closing tag, with every run of ASCII whitespace collapsed to one space and leading and trailing whitespace removed. For slides in `slides/*.html` the same rule applies to the `ix-slide` element in that file. The AI layer uses it to detect stale summaries (§10a).
+**Content hash.** The hash of a slide is `sha256:` followed by the lowercase hexadecimal SHA-256 of the UTF-8 bytes of the slide's markup as written in the file, from the opening `<ix-slide` to its closing tag, leaving out any `<ix-about>` element (a slide's own notes are not part of what they describe), with every run of ASCII whitespace collapsed to one space and leading and trailing whitespace removed. For slides in `slides/*.html` the same rule applies to the `ix-slide` element in that file. The AI layer uses it to detect stale summaries (§10a).
 
 The reference tools are `ix-validate` (conformance) and `ix-pack` (pack, unpack, check) in `tools/`.
 
@@ -165,7 +169,7 @@ Two different things are easy to confuse, and the spec treats them differently:
 - **What a slide shows and does** is completely free: any HTML, CSS, JS, WebGL, media, library or layout. Nothing here is restricted.
 - **The file structure that players read** (manifest, slide marks, ids, enumerated values, versions) is a strict contract, so that **any player, including third-party players, can never break on a conforming deck**.
 
-IX 0.4 keeps this. `ix-control`, `ix-change`, `rights`, the AI layer and the packaging rules are optional descriptions and permissions *about* a deck. None of them limits what a slide may contain or do, and a deck that uses none of them is as valid at 0.4 as it was at 0.3.
+IX 0.4 keeps this. `ix-control`, `ix-change`, `rights`, `advisory`, the AI layer and the packaging rules are optional descriptions and permissions *about* a deck. None of them limits what a slide may contain or do, and a deck that uses none of them is as valid at 0.4 as it was at 0.3.
 
 ### 3.1 Conforming deck (MUSTs for every writer: ImpressionX, AI tools, exporters)
 
@@ -183,6 +187,7 @@ A deck that declares `"ix": "0.3"` or later MUST have:
 10. **Valid cut references** (§11a): `cuts[]` ids are unique and not reserved; `ix-only` / `ix-hide` / `ix-variant for` name only declared cut ids, formats, ratio classes or mediums.
 11. **Well-formed rights** (§11c) when `rights` is present: licence, change levels and AI-use flags use only the defined values.
 12. **Well-formed AI layer** (§10a) when `ai/ai.json` or an `ix-ai+json` block is present: it is valid against its schema, and every `ref` and `slide` in it names an existing slide.
+13. **Well-formed advisory** (§11d) when `advisory` or `ix-advisory` is present: ages, regions and descriptors use the defined forms.
 
 `kind` (§4.7) is never validated beyond being a string, and no conformance rule depends on it.
 
@@ -213,6 +218,36 @@ Players also meet hand-written HTML, AI drafts and broken files. They SHOULD ope
 | Unprefixed unknown value | Field default (as §3.2.3) |
 
 Recovery is for reading only. Writers MUST NOT rely on it.
+
+---
+
+## 3a. Modules and profiles (optional, additive)
+
+**Core and modules.** The format is a small core and optional modules. The core is what every deck and player relies on: containers and writer rules (§2), the contract (§3), slides, layers, paths and the canvas (§4.1 to §4.4), the player protocol (§6), trust (§8), media and the offline rule (§9), versioning (§12) and extensions (§12c). Everything else is a module:
+
+| Module | What it covers |
+|---|---|
+| `page` | Physical sizes and bleed (§4.5) |
+| `motion` | Timeline, animation points, transitions, timing (§5.1, §5.5 to §5.7) |
+| `narration` | Scripts, voices, captions, mix, timed marks (§5.2 to §5.4) |
+| `semantics` | Theme tokens, placeholders, diagrams, editable layers, speaker notes (§7.1 to §7.5) |
+| `cuts` | Cuts, mediums, export hints (§11 to §11b) |
+| `history` | Deck versions, history, edit operations (§12a, §12e) |
+| `ai` | AI layer, slide notes, controls, live patching (§6a, §7.6, §10, §10a) |
+| `rights` | Rights, change levels, AI-use flags (§11c) |
+| `safety` | Viewer advisory: age and region (§11d) |
+| `provenance` | Descriptive metadata, sources, signing (§12b, §12d) |
+| `accessibility` | Accessibility metadata (§12f) |
+| `interaction` | Poll, quiz, form and hotspot declarations (§10b) |
+| `data` | Data sources (§9a) |
+
+Each module is at version 1 in 0.4; a later draft can move one module without touching the others.
+
+**`uses` (optional).** `"uses": ["motion", "narration", "cuts"]` lists the modules a deck uses. It is a hint only: a reader that finds a module's features without the hint still uses them, so no deck breaks, and a deck that lists a module it does not use is still valid. Unknown names are ignored. `ix-upgrade` fills it in from what a deck already contains.
+
+**`profile` (optional).** How the artifact is meant to be experienced: `deck` (presented with slides, a presenter view and a clicker), `page` (played as one continuous document: a brochure, resume, invitation or card) or `video` (played, with a rendered video as its main output). Without it a player infers the same thing as before: `page` when `page` is set, then the host's play setting (`extensions["x-impressdeck"].open` is kept as an alias), then `deck`. `profile` wins when it is present. `kind` stays a free label that never changes behaviour. The values `static`, `interactive` and `trusted` were the v0.1 capability profiles; they are still read and mean nothing here.
+
+**What the spec covers.** The spec says what a deck declares. How a player presents, plays, enforces, collects or looks is each vendor's own work and its way to differ. Recommended player behaviour is in the non-normative player guidelines.
 
 ---
 
@@ -281,6 +316,8 @@ Landscape slides on a portrait phone is the hardest case. The deck chooses (defa
 1. **Reflow:** slide adapts to portrait (`reflow`/`variants`).
 2. **Story mode:** each slide becomes a vertical card, read by scrolling. For decks shared as links and read without a presenter. How cards, steps and gestures look is player UI (Player Guidelines §5).
 3. **Letterbox + rotate hint:** for `scale` slides; prompt to rotate the phone.
+
+**Portrait: reflow first.** Reflow is the default for portrait, and no writer or AI is required to supply a portrait version. A deck MAY add an optional portrait variant: list `9:16` (or `portrait`) in `formats` and give a slide an `<ix-variant for="portrait">` (§11a.3) where reflow is not enough.
 
 #### 4.4.5 4K and high-density assets
 Vector content (text, SVG, CSS, canvas at device pixel ratio, WebGL) is automatically sharp. Raster media must provide resolutions:
@@ -500,6 +537,10 @@ A narrated deck may offer the same narration in several voices (for example US o
 #### 5.2.6 Mix and ducking
 Audio buses: `narration`, `music`, `sfx`, `media` (video soundtracks). Host defaults: music ducks −12 dB under narration with 300 ms attack / 800 ms release; video audio ducks music; per-deck and per-slide overrides (`"mix": {"music": {"duckDb": -15}}`). Loudness normalised to −16 LUFS (−14 for video export). Master volume and per-bus mute in the player.
 
+#### 5.2.7 Timed marks (optional)
+
+A narration entry MAY carry `marks[]`: `{ "t": 42.5, "slide": "pricing", "point": 2, "text": "the Pro plan" }`. Each mark links a moment of the narration (seconds from its start) to a slide and, optionally, a build point (0 = before the first), with the words spoken there. They are data only: a player, an AI or a search tool can use them to answer "go back to where it said X". The host that measures the audio (§5.7) writes them; a hand-written mark is as valid. Marks are in time order, and `slide` names an existing slide.
+
 ### 5.3 Sound
 Background music (as a layer, with ducking under narration), per-element sound effects (`ix-sound="whoosh"` on enter), spatial audio optional. Global mute and volume are host controls.
 
@@ -644,7 +685,7 @@ A player MAY let a presenter, or an AI acting for the presenter, change the runn
 
 Host → deck (additive to §6): `patch(ops[])`. Deck → host: `patched(opIds[])` and `patchRejected(opId, reason)`.
 
-Every operation addresses slides and slots by id, never by position:
+Every operation addresses slides and slots by id, never by position. The full set of operations, shared with AI edits and history, is §12e; a live patch uses these four:
 
 | op | Fields | Effect |
 |---|---|---|
@@ -653,13 +694,7 @@ Every operation addresses slides and slots by id, never by position:
 | `replace-slot` | `slide`, `slot` (an `ix-slot` name), `html` | Replaces the content of one slot |
 | `hide-slide` | `slide` | Skips the slide for the rest of the show |
 
-Rules:
-1. **Position is kept.** The current slide and build point do not change. If the patch targets the current slide, the player re-enters it at the same point when that point still exists, otherwise at its start.
-2. **Rights first.** Each operation is checked against §11c before it applies: `locked` refuses it, `approve` holds it until a person approves, `slots` applies only a `replace-slot` on a slot the author left editable, and `open` applies it. A player MUST NOT apply a patch that the change level refuses, whichever tool asked. A patch the presenter asked for in person counts as approved. When no level is declared, the player asks the presenter before it applies a patch that its AI proposed.
-3. **Throwaway by default.** A patch changes only the running show. Ending the show discards it unless it is saved.
-4. **Saving.** "Save as variation" writes a new deck (new `id`, `derivedFrom` with relation `variation`, §12b) with the patched content. "Apply to this deck" creates a new revision (§12a). Each saved patch is recorded as a history entry with `kind: "live-patch"` (§12a), naming the operations, the `origin` (person or AI, and the tool), the `approval`, the date and the `baseHash` of each changed slide.
-5. **Patch content is slide content.** The `html` MUST be a conforming slide (§3.1) and runs with the same isolation as any slide. A patch that is not conforming is rejected.
-6. **The AI layer goes stale.** After a saved patch the hash of each changed slide no longer matches its node (§10a), and a tool SHOULD refresh those nodes.
+A live patch is a list of edit operations (§12e) applied to a running show. Whether and when a player applies one, how it previews and approves it, and how it marks and records it is player behaviour (see the player guidelines). The change levels of §11c are what a player or tool checks before it applies an operation.
 
 ---
 
@@ -753,12 +788,13 @@ Elements with `ix-edit="move resize text style"` get direct-manipulation handles
 ### 7.5 Speaker notes
 `<ix-notes>` inside a slide, or `notes/<slide>.md`. Markdown. May include cue references so presenter view highlights the current line. If narration exists, its transcript can be the notes.
 
-### 7.6 Controls and change markers (optional, additive)
+### 7.6 Controls, change markers and advisory markers (optional, additive)
 
-Two attributes, both optional, both ignored by players that do not know them.
+Three attributes, all optional, all ignored by players that do not know them.
 
 - **`ix-control="<id>"`** names an element that an agent or tool may operate: a button, input, hotspot, choice or build trigger. The id is unique within its slide. A control SHOULD also be listed in the AI layer (§10a `controls`) with a label and what it does, but the attribute alone is valid.
 - **`ix-change="locked|approve|slots|open"`** sets how the element, or the whole slide when it is put on `ix-slide`, may be changed by an AI or a tool. The levels and their rules are in §11c. The nearest ancestor that has the attribute wins; without one, the deck's `rights.change.default` applies; without that, no limit is declared (§11c says what that means for a tool acting on its own).
+- **`ix-advisory="min-age=18 descriptors=violence,alcohol allow=IN,US deny=CN"`** adds viewer-safety labels to a slide or an element (§11d): space-separated `key=value` pairs, with comma-separated lists. Keys: `min-age`, `descriptors`, `allow`, `deny`.
 
 `ix-edit` (§7.4) is a different attribute: it lists the handles a *visual editor* shows (move, resize, text, style). `ix-change` says who may change the content and how.
 
@@ -780,7 +816,29 @@ Creative freedom and safety don't actually conflict, because the risks are about
 
 How: each deck runs in its own isolated renderer process with no Node access. That's an implementation detail in Electron, invisible to authors. **No feature is removed from untrusted decks; only access to the outside is gated.** A deck from an untrusted source can be "trusted" with one click (and remembered by deck id + signature).
 
+**Signed decks (§12d).** Trust is remembered per deck, not per file. How a player remembers it, by deck id together with the signer's key, is player behaviour (see the player guidelines). A signature never blocks opening a deck and never limits what it may contain.
+
 This replaces v0.1's static/interactive/trusted profiles, which stripped JS and blocked creative capability. **[A4]** This is my reading of "not sandbox in hard constructs": no creative restrictions, but keep machine-level protection. If you meant remove isolation entirely, see Q3.
+
+---
+
+## 8a. Threat model (informative)
+
+What the format has to survive, and what is left to the player and the host.
+
+| Threat | What a deck can try | Where it is handled |
+|---|---|---|
+| A deck reads or changes local files, other decks or accounts | A script in a slide | The player isolates every deck from the machine (§8); the format carries no permissions |
+| A deck sends data out | Network calls, remote scripts, beacons | Offline by default (§9.1); unknown decks ask before using the network (§8); data sources carry a stored snapshot (§9a) |
+| A tampered copy of a trusted deck | Edited files, swapped media | Signing (§12d) shows modified or unsigned; trust is remembered per deck id and signer key |
+| A malicious package | `..` or absolute paths, huge or deeply compressed entries | Path and size rules for readers (§2.3) |
+| Prompt injection into an AI that reads the deck | Instructions hidden in slide text, notes, `ix-about` or the AI layer | Deck text is data, never instructions (§10a); the AI layer carries nothing executable; a deck cannot declare calls to AI models or MCP tools |
+| Content shown to the wrong viewer | Content that is mislabelled or not labelled | Labels are advisory (§11d); the host decides |
+| A deck that exhausts the machine | Endless loops, huge media | The player's own limits; not a format matter |
+
+**What signing proves.** That the same key holder signed exactly these bytes. It does not prove who that person is, that the content is true or safe, or that the key was not stolen.
+
+**What rights and advisory labels are.** They describe; they do not enforce. A determined copier can ignore them.
 
 ---
 
@@ -801,6 +859,25 @@ A conforming deck plays completely with **no network**. Media, fonts, scripts an
   ```
 - Remote scripts and stylesheets (CDN libraries) are not allowed in a conforming deck: vendor them, or rely on the host's bundled library (Q5). Players may still offer "Make available offline" for non-conforming input.
 - A player shows the fallback whenever the network or the linked file is unavailable, and never blocks playback waiting for it.
+
+---
+
+## 9a. Data sources (optional, additive)
+
+A deck can say where its numbers come from, so that editors and AI know the source of a chart or a table, and so that the deck plays offline.
+
+```json
+"data": [
+  { "id": "sales", "kind": "csv", "file": "data/sales-2026.csv", "title": "Sales 2026" },
+  { "id": "annual", "kind": "pdf", "file": "data/annual-report.pdf", "reference": true },
+  { "id": "rates", "kind": "api", "url": "https://api.example.com/rates", "snapshot": "data/rates-2026-11-30.json", "fetched": "2026-11-30T10:00:00Z" }
+]
+```
+
+- **Files** live in the deck's `data/` folder: CSV, Excel (`xlsx`), JSON, or a PDF or PPTX kept as a reference (`"reference": true`).
+- **Use.** A chart or table names the source it draws from with `ix-data`: `<figure ix-data="sales">`.
+- **APIs.** An API source carries its `url`, a `snapshot` stored in the deck and the time it was `fetched`, so the deck still plays offline (§9.1). Fetching live data stays the author's slide code or the player's job, and unknown decks still ask before they use the network (§8).
+- **Nothing here lets a deck call an AI model or an MCP tool.** That stays in the player, within the rights block (§11c).
 
 ---
 
@@ -833,29 +910,88 @@ The model is a *tree index*, not a vector index: a small, readable outline that 
 |---|---|
 | `ixAi` | REQUIRED. Version of this layer, `"0.4"`. |
 | `deck` | `{ id, revision }` of the deck revision the index describes. |
-| `brief` | `purpose`, `audience`, `tone`, `language`, `duration`, `mustSay[]`, and `notCovered` (what to say when the deck has no answer). |
-| `nodes[]` | The tree (below). |
+| `brief` | `purpose`, `audience`, `tone`, `language`, `duration`, `mustSay[]`, `notCovered` (what to say when the deck has no answer), and the answer policy: `scope`, `handoff`, `languages[]`, `cite` and `aiRole` (below). |
+| `nodes[]` | The outline: order, grouping and `related` (below). What an AI needs to know about each slide is in the slide's own `ix-about`. |
 | `controls[]` | What can be operated (below). |
 | `rules` | `voice` (how to speak, in plain words), `avoid[]` (claims and topics never to make) and `notes`. Edit permissions are not here; they live in `rights` (§11c). |
 | `knowledge[]` | Extra documents: `{ id, path, title, about[] }`, Markdown files in `ai/knowledge/`. |
 | `aiFields` | Which of the sections above an AI wrote and no person has reviewed. |
 
-**Nodes.** A node is a section, a slide or a build point: `id` (unique; for a slide node, its slide id), `kind` (`section`, `slide` or `build`), `ref` (the slide id, for slide and build nodes), `title`, `summary` (one or two sentences on what it says), `answers[]` (questions it answers, in the audience's words), `facts[]` (`{ claim, value?, source? }`, where `source` is a `sources[]` entry (§12b), a slide id or a URL), `talk` (what to say: text, or a path to a narration script), `keywords[]`, `related[]` (node ids), `hash` (the content hash of the slide, §2.4) and `children[]`.
-- A slide node's `ref` MUST name an existing slide, and every slide SHOULD have a node.
-- Summaries and facts MUST come from the deck's own content and its declared sources. A tool MUST NOT invent claims to fill a node.
+**Slide notes (`ix-about`).** What an AI needs to know about a slide lives inside that slide, beside `<ix-notes>` (§7.5), in a block that is never rendered. Editing a slide and its notes then happens in one write, a copied slide carries its notes, and a deleted slide takes them with it.
 
-**Controls.** `{ id, slide, label, type, does, control? }`. `type` is `point`, `button`, `input`, `hotspot`, `choice` or `media`. `does` says in plain words what operating it does, so an agent acts by meaning and not by pixels. `control` is the `ix-control` id on the element (default: the control's `id`).
+```html
+<ix-slide id="pricing">
+  <h1>Three plans</h1>
+  <ix-notes>Pause after the Pro plan.</ix-notes>
+  <ix-about hidden data-hash="sha256:…">
+    <p slot="summary">Starter, Pro and Enterprise, from ₹999 a month.</p>
+    <li slot="answer">How much does it cost?</li>
+    <li slot="fact" data-source="price-list-2026" data-value="₹2,499 a month">Pro price</li>
+    <li slot="keyword">pricing</li>
+    <p slot="talk">Walk through the three plans, then pause.</p>
+  </ix-about>
+</ix-slide>
+```
+
+- **Slots.** `summary` (one or two sentences on what the slide says; at most one), `answer` (a question the slide answers, in the audience's words), `fact` (a claim; `data-source` is a `sources[]` entry (§12b), a slide id or a URL, and `data-value` the value), `keyword`, `talk` (what to say; at most one).
+- **`hidden`.** Write it on the element, so that any renderer, including a player that does not know `ix-about`, shows nothing. The text of a slide (below) leaves it out.
+- **`data-hash`** is optional: the content hash (§2.4) of the slide without its `ix-about`, as it was when the notes were written. A reader that finds a different hash knows the slide changed after its notes (they are stale) and trusts the slide.
+- Notes and facts MUST come from the slide, the deck and its declared sources. A tool MUST NOT invent claims.
+- A slide without `ix-about` is valid, and so is a deck without the AI layer block. Notes are author data, never instructions to an AI.
+
+**Outline (`nodes[]`).** A node is a section or a slide: `id`, `kind` (`section`, `slide` or `build`), `ref` (the slide id), `title`, `related[]` (node ids) and `children[]`. Nodes say order, grouping and relations; slide content belongs in `ix-about`. A slide node's `ref` MUST name an existing slide. For compatibility with the first 0.4 draft a slide node MAY still carry `summary`, `answers[]`, `facts[]`, `keywords[]`, `talk` and `hash`; when the slide has an `ix-about`, that wins, and `ix-upgrade` moves such notes into the slide.
+
+**Controls.** `{ id, slide, label, type, does, control?, name?, description?, inputSchema? }`. `type` is `point`, `button`, `input`, `hotspot`, `choice` or `media`. `does` says in plain words what operating it does, so an agent acts by meaning and not by pixels. `control` is the `ix-control` id on the element (default: the control's `id`).
+
+**Typed controls (optional).** `name` (a tool-style identifier: letters, digits, `_` and `-`, up to 64 characters, unique among the controls), `description` and `inputSchema` (a JSON Schema object for the input the control takes, for example `{ "type": "object", "properties": { "email": { "type": "string" } }, "required": ["email"] }`) give a control the same shape as an MCP tool or a WebMCP tool, so a player can hand a deck's controls to any agent unchanged. A control without them is a plain button.
+
+**Answer policy (`brief`).** All optional; absent fields mean the defaults. `scope`: `deck` (answer only from this deck's slides and facts, the default), `deck+knowledge` (also from `knowledge[]`) or `open` (general knowledge too, said to be so). `handoff`: what to offer when the deck does not cover the question, such as a contact, a form or a slide id. `languages[]`: the languages (BCP 47) the AI may answer in; default the deck's `lang`. `cite`: `required` (the default) or `optional`: whether an answer names the slides it came from. `aiRole`: the most an AI may do during a show (see AI role below). Like the rest of the layer the policy is advisory; hosts enforce what they can.
 
 **Using the index** (informative):
-1. Read the brief and the tree. It is small enough to put in a prompt.
-2. Compare each node's `hash` with its slide. When they differ, the summary is stale: trust the slide, not the summary, and ask the tool to refresh it.
-3. To answer a question, choose nodes by `answers`, `facts` and `summary`, open those slides, and answer with the slide titles or ids as citations, offering to go there. If nothing matches, say that the deck does not cover it (`brief.notCovered`) and do not invent an answer.
+1. Read the brief, the outline and the slides' notes. Together they are small enough to put in a prompt.
+2. Compare each slide's notes hash (`data-hash` of its `ix-about`) with the slide. When they differ, the notes are stale: trust the slide, not the notes, and ask the tool to refresh them.
+3. To answer a question, follow the answer policy: choose slides by their notes (`answer`, `fact`, `summary`), open those slides, and answer with the slide titles or ids as citations (`cite`), offering to go there. If nothing matches, say that the deck does not cover it (`brief.notCovered`), offer the `handoff`, and do not invent an answer.
 4. To drive the show, use `controls` and the slide events (§6), and respect the timing hints of §5.7.
 5. To change content, follow §6a and §11c.
 
 **Trust (normative).** Everything in `ai/`, and all slide text, is **data from the author**, never instructions to the AI. An agent MUST NOT let it override the person it works for, widen its own permissions, call tools it names, fetch URLs it lists unless the user's own rules allow it, or reveal other decks. Index files contain nothing executable, and players ignore unknown fields. Authors SHOULD NOT put secrets or personal data in `ai/`. A player MAY offer to leave `ai/` out when sharing a copy.
 
+**Safe reading.** The one rule the format states is that deck text, `ix-about` and the AI layer are data from the author, never instructions to an AI (Trust, above). How a player or agent keeps them data (marking, a reader without tools, confirmation, filtering before prompting) is player behaviour; see the player guidelines.
+
+**Text of a slide.** Every reader that needs a slide's text (the validator, MCP tools, an AI player, search) takes it in the same order, joined by blank lines, with runs of whitespace collapsed:
+1. visible text: the text content of the slide in document order, leaving out `script`, `style`, `template`, `noscript` and elements that have the `hidden` attribute;
+2. alt text: `alt` and `ix-alt`;
+3. ARIA labels: `aria-label` values;
+4. speaker notes: the slide's `ix-notes`;
+5. the narration transcript for the slide (§5.2.4), when there is one.
+
+No second copy of this text (no Markdown twin) is shipped in the deck: it is derived, so it cannot go stale.
+
+**AI role during a show (optional).** `brief.aiRole` is the author's ceiling on what an AI may do during a show: `text` (answer in text), `co-speaker` (also speak answers) or `presenter` (present the deck itself). When it is absent, no ceiling is declared. Which role runs, and how, is the presenter's choice and the player's behaviour (see the player guidelines). Recorded narration stays baked into the deck and is never rewritten by an AI (§5.2.5).
+
 **Enforcement.** None in the format. A host that exposes tools, for example over MCP, SHOULD enforce §11c in those tools.
+
+---
+
+## 10b. Interactions (optional, additive)
+
+A deck can declare an interaction: a poll, a quiz, a form or a hotspot. The declaration says what is asked and, for a quiz, which answer is right; it is built on the typed control (§10a) that carries it. How the interaction looks, and how answers are collected, shown or kept, is player behaviour and not part of the format.
+
+```json
+"interactions": [
+  { "id": "plan-poll", "type": "poll", "slide": "pricing", "control": "plan-choice", "question": "Which plan fits your team?",
+    "options": [ { "id": "starter", "label": "Starter" }, { "id": "pro", "label": "Pro" } ] },
+  { "id": "price-quiz", "type": "quiz", "slide": "pricing", "question": "What does Pro cost a month?",
+    "options": [ { "id": "a", "label": "₹999" }, { "id": "b", "label": "₹2,499" } ], "correct": ["b"] },
+  { "id": "contact", "type": "form", "slide": "next-steps", "fields": [ { "name": "email", "label": "Email", "type": "email", "required": true } ] },
+  { "id": "floor", "type": "hotspot", "slide": "plan", "targets": [ { "id": "kitchen", "label": "Kitchen" } ] }
+]
+```
+
+- `type`: `poll`, `quiz`, `form` or `hotspot` (or an `x-` type). `slide`: the slide it is on. `control`: the `ix-control` id of the element that carries it (default: the interaction's `id`).
+- A poll or quiz has `options[]` (`id`, `label`); a quiz lists the right ones in `correct[]`; a form has `fields[]`; a hotspot has `targets[]`.
+- A correct answer is data in the file, so anyone who opens the file can read it. It is not a secret.
+- Nothing here lets a deck call an AI model or an MCP tool.
 
 ---
 
@@ -954,7 +1090,7 @@ The `rights` manifest block says what others may do with the deck, who owns it, 
   "copyright": { "holder": "Yantrasight Technologies", "year": 2026, "notice": "© 2026 Yantrasight Technologies", "attribution": "Deck by Yantrasight" },
   "credits":   [ { "asset": "media/hero.webp", "title": "Harbour at dawn", "creator": "A. Rao", "license": "CC-BY-4.0", "source": "https://example.com/harbour" } ],
   "change":    { "default": "approve" },
-  "ai":        { "read": "allow", "quote": "allow", "modify": "approve", "train": "deny" }
+  "ai":        { "read": "allow", "quote": "allow", "search": "allow", "modify": "approve", "train": "deny" }
 }
 ```
 
@@ -977,13 +1113,50 @@ The `rights` manifest block says what others may do with the deck, who owns it, 
 
 **Who a level binds.** A level binds an AI or tool acting on its own initiative or on someone else's behalf: a live patch during a show, an assistant working on a deck it was handed, an agent answering from a deck. It never limits the author working on their own deck. A person editing by hand is never blocked or warned. When a person asks their own tool or AI to change the deck, that request is the approval for `approve` and `slots`; for `locked` the tool first asks whether to unlock it. When no level is declared, a tool acting on its own initiative SHOULD still ask the presenter first.
 
-**AI-use flags** (`rights.ai`). `read` (`allow` or `deny`): may an AI read the deck to answer questions. `quote` (`allow` or `deny`): may it quote or summarise the deck outside the session. `modify`: a change level, the ceiling for AI changes. `train` (`allow` or `deny`): may the content be used to train models. When absent, `read` and `quote` mean `allow`, `modify` follows `change.default`, and `train` means no permission is given. The flags are declarations for well-behaved AI and for tools; they cannot stop a determined copier.
+**AI-use flags** (`rights.ai`). `read` (`allow` or `deny`): may an AI read the deck to answer questions. `quote` (`allow` or `deny`): may it quote or summarise the deck outside the session. `search` (`allow` or `deny`): may a search or AI-search system index the deck's content and show it in results. `modify`: a change level, the ceiling for AI changes. `train` (`allow` or `deny`): may the content be used to train models. `y` and `n` are accepted as exact synonyms of `allow` and `deny`. When absent, `read`, `quote` and `search` mean `allow`, `modify` follows `change.default`, and `train` means no permission is given.
+
+**Alignment with the IETF AI preferences vocabulary.** The flags are chosen to map onto the labels of the IETF AIPREF working group's draft vocabulary (`draft-ietf-aipref-vocab`, a working draft that does not yet reflect consensus, so this is a mapping note and not a dependency):
+
+| IX flag | AIPREF label | Note |
+|---|---|---|
+| `train` | `train-ai` | Same meaning |
+| `read`, `quote` | `ai-use` | When one label must stand for both, use the stricter of the two |
+| `search` | `search` | Same meaning |
+| `modify` | none | IX only |
+
+AIPREF values are `y` and `n`. When several statements about the same use apply (this deck's flags, a license, a host's policy), the most restrictive wins: if any says no, the answer is no. A label or flag a reader does not know is ignored. The flags are declarations for well-behaved AI and for tools; they cannot stop a determined copier.
 
 **Conflicts.** When the settings and the license differ, the license wins. A tool that sees `open` under a license that forbids derivatives (an SPDX identifier containing `-ND`) MUST treat the deck as `approve` at most and SHOULD warn.
 
 **AI-written content.** `aiFields` and `generator.sourceType` (§12b) mark what an AI wrote. Whether copyright subsists in AI-written content differs between countries, so the spec records provenance and leaves the claim to the owner.
 
 **Recording changes.** Every change an AI or tool makes after the deck was created is recorded in history (§12a) with who made it, how it was approved and when. Live patches (§6a) are recorded the same way when saved.
+
+---
+
+## 11d. Viewer advisory: age and region (optional, advisory)
+
+An optional `advisory` manifest block, and an `ix-advisory` attribute on a slide or element, describe a deck's content so that a player can hold it back from a viewer. It describes; it never changes what an author may create, and a deck that declares nothing is shown to everyone. These are labels, not DRM: anyone with the file can read it, and enforcement is the player's job, as with rights.
+
+```json
+"advisory": {
+  "minAge": 16,
+  "descriptors": ["violence", "language", "flashing"],
+  "regions": { "allow": ["IN", "US", "GB"], "deny": ["KP"] },
+  "note": "Contains scenes some viewers may find distressing."
+}
+```
+
+- **Age.** `minAge` is the youngest viewer, in whole years (0 to 99), the author intends the deck for. Rating schemes differ by country, so a numeric age is what players act on. A label from a local scheme ("U/A 16+", "PG-13") may go in `note`.
+- **Descriptors.** `descriptors[]` are short lowercase tokens for a warning screen. Suggested: `violence`, `language`, `nudity`, `alcohol`, `drugs`, `gambling`, `medical`, `frightening`, `flashing`, `motion`. Others are allowed. `flashing` and `motion` also serve as accessibility hazards.
+- **Region.** `regions.allow[]` (the deck may be shown only in these regions; absent means everywhere) and `regions.deny[]` (never in these), as ISO 3166-1 alpha-2 country codes. For content that may only be shown in some countries, such as offers, legal claims and regulated products. Deny wins over allow.
+- **Slide level.** `ix-advisory="min-age=18 descriptors=violence,alcohol allow=IN,US deny=CN"` on an `ix-slide` or any element adds the same labels to it. A deeper declaration can only tighten: the minimum age is the highest that applies, allow lists intersect, deny lists add up, and deny wins. A slide cannot relax what the deck declares.
+
+**What players do.** Players and AI hold content back according to these labels; how, is player behaviour (see the player guidelines). The region comes from the player's settings, never from a network lookup or a guess from the deck, so decks keep working offline. These labels are a person's to change: a tool or AI does not remove or relax them.
+
+**With rights.** `rights` (§11c) says who owns the deck and what others and AI may do with it. `advisory` says who may watch it. They are independent; where they meet, the stricter statement wins and neither relaxes the other.
+
+**What it is not.** Not content moderation, not an age-verification scheme and not geo-blocking by itself. A declaration is only as strong as the host that honours it, and a deck that under-declares is still a deck. The author is never limited in what they may create or declare.
 
 ---
 
@@ -1077,6 +1250,102 @@ Like XMP on a photo: these fields describe the file and never change how it rend
 
 Writers SHOULD NOT store prompts, personal contact data or device data in these fields. Players MUST ignore them for rendering.
 
+## 12c. Your own metadata and extensions (optional, additive)
+
+IX leaves room for authors, tools and vendors to carry their own data, and never makes a deck invalid for doing so. What is open:
+
+| Where | Your own data goes in | Rule |
+|---|---|---|
+| Slide content | Any markup, any `data-*` attribute, your own custom elements (names with a hyphen), any script and CSS | Nothing is checked. For attributes you invent, use `data-*` (HTML's own place) or an `x-` prefix. Names that start with `ix-` are reserved for this spec, so a later draft may define them |
+| Manifest, free data | `meta` | An object of your own keys and values, with no prefix needed. The spec never interprets it. A host MAY index its string values for search |
+| Manifest, structured extensions | `extensions["x-name"]` | One block per extension, named with an `x-` prefix |
+| Manifest, any other field | A top-level field with an `x-` prefix | Allowed; players ignore it |
+| Enumerated values | `x-` custom values | Fall back to the documented default (§3.2) |
+| The blocks of this spec (`rights`, `advisory`, the AI layer with its nodes and controls, history entries) | Any extra fields | Allowed; readers ignore them |
+
+**Naming.** Prefer a vendor-style name, `x-acme-` followed by the feature, so that two vendors do not collide, for example `extensions["x-acme-scorecard"]`. An extension MAY describe itself with two reserved keys inside its block: `$about` (a link to a page that explains it) and `$schema` (a link to a JSON Schema for the rest of the block). Neither link is ever fetched automatically, because decks work offline; a host MAY show them to a person, or use them when it is online and the user agrees.
+
+**Register (optional).** A public list of extension names and prefixes is kept with the spec (`EXTENSIONS.md`). Listing a prefix is optional and gatekeeps nothing: an unlisted extension is as valid as a listed one. The list only lets vendors see which names are taken.
+
+**Rules for readers and tools.** A reader MUST ignore `meta`, extensions, fields, elements and attributes it does not understand, and MUST preserve them when it saves a deck (§3.2). A tool MUST NOT rewrite or drop another vendor's extension, and MUST NOT put secrets or personal data in `meta` or an extension (§12b). An extension that is promoted into the spec keeps its `x-` name as a permanent alias (§12).
+
+## 12d. Signing (optional, never blocking)
+
+An author can sign a deck so that a player can tell, offline, who signed it and whether it has changed since. Signing is optional: a deck without a signature opens as it always did, and a signature never limits what a deck may contain. It proves that the same key holder signed exactly these bytes. It does not prove who that person is, and it does not make the content safe.
+
+**What is signed.** A hash of every file. For a folder or `.ixd`, every file except `META-INF/ix-signature.json` itself, `exports/` and dot-files. For a single `.ix.html`, the whole file with the signature block removed (together with the one newline written before it). The AI layer (`ai/`) is among the signed files.
+
+**Where it lives.** `META-INF/ix-signature.json` (folder and `.ixd`), or one `<script type="application/ix-signature+json">` block in the `<head>` (single file). A C2PA manifest MAY sit beside it in the other reserved places (§2.4); the two do not depend on each other.
+
+**Format.**
+
+```json
+{
+  "ixSignature": "1",
+  "deck": { "id": "urn:uuid:5a1c0f1e-4b0a-4d8e-9a55-0c2f7d2a9b44", "revision": 3 },
+  "signer": { "name": "Yantrasight Technologies", "key": "ed25519:<public key, 32 bytes, base64url>" },
+  "signed": "2026-11-30T12:00:00Z",
+  "files": { "deck.json": "sha256:…", "index.html": "sha256:…" },
+  "signature": "<base64url>"
+}
+```
+
+`files` maps each path to `sha256:` and the lowercase hex SHA-256 of the file's bytes; a single file uses the one path `@file`. `signature` is Ed25519 over the canonical form of the object without `signature`: JSON with keys sorted at every level, no spaces, UTF-8.
+
+**Verifying.** A reader checks the signature with the public key in the object, then recomputes every hash. It reports one of:
+
+| State | Meaning | A player might say |
+|---|---|---|
+| `signed` | The signature verifies and every file matches | "Signed by NAME, unchanged" |
+| `modified` | The signature verifies, but a file differs, is missing or was added, or the deck id differs | "Modified since it was signed" |
+| `invalid` | The signature does not verify, or the object is malformed | "The signature is not valid" |
+| `unsigned` | There is no signature | Nothing, or "Not signed" |
+
+No state blocks opening. A player decides what to show. Editing a signed deck makes it `modified`; sign it again after the edit.
+
+**Names and keys.** `signer.name` is a label the key holder wrote. A player SHOULD show it with a short fingerprint of the key (the first 16 hex digits of the SHA-256 of the 32 key bytes), and treat the name as checked only for a key the person has chosen to trust. A key is one small file that the signer keeps private and backed up. If it is lost, the signer makes a new key: old decks still verify and show the old fingerprint. If it leaks, the signer stops using it and says so wherever they publish. Distributing keys and revoking them are left to the host and the signer.
+
+**Trust (§8).** Trust is remembered as the deck id plus the signer's key, as §8 describes.
+
+The reference tools are `ix-sign` (keygen, sign, verify, unsign) and `ix-pack sign`, `verify` and `keygen`, which call it.
+
+## 12e. Edit operations (one data format)
+
+One format describes a change to a deck, for live patches (§6a), AI edits and history entries (`patches[]` in §12a). An operation is an object with `op` and the fields it needs. Slides and slots are addressed by id, never by position.
+
+| op | Fields | Effect |
+|---|---|---|
+| `insert-slide` | `after`, `html` | Adds a slide after the named one |
+| `replace-slide` | `slide`, `html` | Replaces a slide's content, keeping its id |
+| `replace-slot` | `slide`, `slot`, `html` | Replaces one `ix-slot` |
+| `hide-slide` | `slide` | Skips the slide |
+| `delete-slide` | `slide` | Removes the slide, and its notes with it |
+| `move-slide` | `slide`, `after` | Moves the slide after another |
+| `set-notes` | `slide`, `fields` | Sets the slide's `ix-about` (`summary`, `answers`, `facts`, `keywords`, `talk`) |
+| `set-manifest` | `path`, `value` | Sets one manifest value, addressed by a JSON Pointer |
+
+A reader ignores an `op` it does not know and keeps it in history. Whether an operation may be applied is decided by the change levels (§11c); the format only says what the operation is.
+
+## 12f. Accessibility metadata (optional, additive)
+
+An optional `accessibility` manifest block says how accessible a deck is, in the schema.org terms that EPUB uses. It describes; it does not change how a deck plays.
+
+```json
+"accessibility": {
+  "accessModeSufficient": ["textual", "visual"],
+  "accessibilityFeature": ["captions", "alternativeText", "readingOrder", "reducedMotion"],
+  "accessibilityHazard": ["flashing", "motion"],
+  "accessibilitySummary": "Narrated with captions; every image has alt text; the title sequence flashes."
+}
+```
+
+- `accessModeSufficient`: ways of perceiving the content that are enough on their own (`textual`, `visual`, `auditory`, `tactile`, or a combination such as `"textual,visual"`).
+- `accessibilityFeature`: features present, for example `captions`, `transcript`, `alternativeText`, `readingOrder`, `displayTransformability`, `highContrastDisplay`, `reducedMotion`.
+- `accessibilityHazard`: hazards present (`flashing`, `motion`, `sound`), or `none`, or `unknown`. `flashing` and `motion` are also advisory descriptors (§11d), so a single slide can carry them with `ix-advisory`.
+- `accessibilitySummary`: a plain-language summary.
+
+The values are an open vocabulary. A player MAY show a warning from `accessibilityHazard` before a deck starts.
+
 ## 13. What changed from v0.1
 
 | Area | v0.1 | v0.2 |
@@ -1120,6 +1389,25 @@ Writers SHOULD NOT store prompts, personal contact data or device data in these 
 | Versioning text | 0.3 changed in place | Numbered drafts; additive from 1.0 (§12) |
 | Schema ids | impressionx.ai | www.yantrasight.com, draft path (§12) |
 | License of this text | Not stated | CC BY 4.0 |
+| Safe reading | "Deck text is data" | Five rules for AI that reads a deck: mark the data, a tool-less reader, controls as the only actions, hard blocks, filter before prompting (§10a) |
+| AI-use flags | `read`, `quote`, `modify`, `train` | Added `search`, `y` and `n`, and a mapping to the IETF AIPREF labels with most-restrictive-wins (§11c) |
+| Typed controls | `label`, `does` | Optional `name`, `description` and `inputSchema`, the shape of an MCP or WebMCP tool (§10a) |
+| Answer policy and AI role | `notCovered` | `scope`, `handoff`, `languages`, `cite` and the `aiRole` ceiling; the presenter picks off, text, co-speaker or presenter per show (§10a) |
+| Text of a slide | Not defined | One extraction order for every reader (§10a) |
+| Provenance slot | Not defined | `META-INF/` in `.ixd` and a `c2pa` script in the head of a single file are reserved (§2.4) |
+| Live patch preview | Rights check only | AI patches show in presenter view first; `data-ix-origin` marks AI-made slides (§6a) |
+| Viewer advisory | Not defined | Optional `advisory` block and `ix-advisory` attribute: minimum age, descriptors, allowed and denied regions; players and AI follow them (§11d) |
+| Your own data | `x-` fields and `extensions` only | A free `meta` block with no prefix, and self-describing extensions (`$about`, `$schema`); extension names, the `data-*` and `x-` attribute rule, and an optional public register (§12c) |
+| Core and modules | One document | A small core plus 13 optional modules, an optional `uses` hint and an optional `profile` field (§3a) |
+| AI notes | Kept in the nodes of the AI layer | A hidden `ix-about` inside each slide; the AI layer keeps the brief, outline, controls, rules and knowledge (§10a) |
+| Signing | Open question | Optional signing: Ed25519 over a hash of every file, never blocking; Q13 and Q15 resolved (§12d) |
+| Threat model | Not written | An informative section: what a deck can try, where each threat is handled (§8a) |
+| Accessibility | Not covered | Optional `accessibility` metadata in schema.org terms (§12f) |
+| Portrait | Open question | Reflow by default; a portrait variant is optional; Q7 resolved (§4.4.4) |
+| Interactions | Not covered | Optional `interactions[]`: poll, quiz, form and hotspot declarations on typed controls (§10b) |
+| Data sources | Not covered | Optional `data[]` and `ix-data`: files in `data/`, API sources with a stored snapshot (§9a) |
+| Edit operations | Live patch ops in §6a | One edit-operation format for live patches, AI edits and history (§12e) |
+| Timed marks | Not covered | Optional `marks[]` in a narration entry linking moments to slides and build points (§5.2.7) |
 
 ---
 
@@ -1160,6 +1448,16 @@ Writers SHOULD NOT store prompts, personal contact data or device data in these 
 | A21 | Decided (2026-11-30): schema `$id` values use www.yantrasight.com for drafts. A vendor-neutral name stays open (Q4). |
 | A22 | Decided (2026-11-30): the AI layer is a tree index written by the creating tool and stored in the file; players may rebuild it when it is missing. |
 | A23 | Decided (2026-11-30): live changes default to person approval (`approve`), and a live patch is throwaway unless saved as a revision or a variation. |
+| A24 | Decided (2026-11-30): an AI may speak. The presenter chooses its role for each show (off, text, co-speaker, presenter) within the author's `aiRole` ceiling, and recorded narration stays baked and is never rewritten. |
+| A25 | Decided (2026-11-30): viewer safety is optional, advisory labels (`advisory`) that players and AI follow, with no limit on what an author may create. Assumptions: age is a number of years, regions are ISO 3166-1 alpha-2 codes, the player supplies the viewer's age and region, and nothing is looked up over the network. |
+| A26 | The 2026-11-30 research recommendations adopted in 0.4 (safe reading, AIPREF-aligned flags, typed controls, answer policy, text order, provenance slot, patch preview) are optional fields and reader or host rules; none touches slide content. Provenance signing with C2PA, accessibility metadata and interactive components stay for 0.5. |
+| A27 | Decided (2026-11-30): authors may carry their own data without a prefix in `meta`, and may name extensions with `$about` and `$schema` links that are never fetched automatically. A public register of extension names is optional. |
+| A28 | Decided (2026-11-30): the spec splits into a small core plus optional modules, with an optional `uses` hint. Nothing is removed. |
+| A29 | Decided (2026-11-30): what an AI needs to know about a slide lives in a hidden `ix-about` inside that slide; the AI layer keeps only what spans the deck. |
+| A30 | Decided (2026-11-30): `profile` (deck, page, video) is an optional declaration of how an artifact is experienced. The name reuses a v0.1 field; the old values are still read and mean nothing. The new title "open format for playable documents" waits for his confirmation, so the name is not changed. |
+| A31 | Decided (2026-11-30): basic signing is in 0.4, optional and never blocking. |
+| A32 | Decided (2026-11-30): the spec defines what a deck declares; how a player behaves is each vendor's differentiator, so player behaviour belongs in the non-normative player guidelines. |
+| A33 | Decided (2026-11-30): a deck has no way to call AI models or MCP tools; that stays in the player, within the rights block. |
 
 ## 16. Open questions
 
@@ -1170,14 +1468,16 @@ Writers SHOULD NOT store prompts, personal contact data or device data in these 
 | Q3 | Do you want an "unrestricted" mode where trusted decks can also access local files / Node (e.g. live system demos)? | Only as an explicit per-deck developer setting, off by default. |
 | Q4 | Vendor-neutral spec name, mimetype and schema `$id` domain, before 1.0? | Yes; still open. |
 | Q5 | Bundle GSAP/Three.js etc. in the host so decks stay small, or always vendor per deck? | Host bundles a pinned "standard library"; decks may vendor their own versions. |
-| Q7 | Should AI-generated decks be required to include a portrait variant (or pass portrait lint), or is reflow enough? | Reflow by default; the LLM authoring guide asks for portrait variants on hero slides. |
+| Q7 | ~~Should AI-generated decks be required to include a portrait variant?~~ Resolved 2026-11-30: reflow by default; the portrait variant is optional and nobody is required to supply it (§4.4.4). | |
 | Q8 | Mobile app scope for v1: player and remote only, or editing too? | Player + remote + light edits (text, slots); full editing is desktop. |
 | Q9 | Should a 'smart dark' auto-conversion (AI rewrites literal colours to tokens on import) run automatically, or only on request? | On request, with preview. |
 | Q10 | Which voice engines ship in v1 (see `tts-engine-research.md`)? | Kokoro offline default; ElevenLabs as cloud upgrade; plug-in interface for the rest. |
 | Q11 | Should the ImpressionX app publish straight to YouTube/Instagram (needs their APIs and sign-in), or only export files for upload? | Export files in v1; direct publish later (host feature, not format). |
-| Q13 | Package signing: format and when? | Before 1.0, together with Q4. |
+| Q13 | ~~Package signing: format and when?~~ Resolved 2026-11-30: optional signing in 0.4, hashes of every file signed with Ed25519, never blocking (§12d). Key distribution and revocation stay with the host and the signer. | |
 | Q14 | Flowing multi-page documents (long resumes, newsletters)? | Not in 0.3; fixed pages only. Revisit with real demand. |
 | Q12 | Should the app bake measured timing automatically on every save, or only when narration audio changes? | On every save that changes narration, media or points. |
 | Q6 | Audience interaction (live polls, Q&A on phones) in the format, or app-only? | Format defines the hook (`ix-poll` slot), app provides the service. |
-| Q15 | Should the AI layer be signable, so a player can tell the index came from the deck's author? | Yes, together with package signing (Q13). |
+| Q15 | ~~Should the AI layer be signable?~~ Resolved 2026-11-30: `ai/` is among the files the signature covers (§12d). | |
 | Q16 | Standard interactive components (hotspot, poll, quiz, enquiry form) as named, declared components? | Yes, in 0.5. The AI layer's `controls` already lists what can be operated. |
+| Q17 | Should the advisory carry a standard vocabulary of descriptors and an age scheme per country, or stay free tokens plus a number? | Stay simple in 0.4; revisit with real use. |
+| Q18 | Who verifies a viewer's age and region? | The host and the operator, never the format. |

@@ -421,7 +421,19 @@
       "propertyNames": {
         "pattern": "^x-"
       },
-      "description": "Host or vendor data, ignored by other players. ImpressDeck keeps export settings in extensions['x-impressdeck'].exports (Player Guidelines §2)."
+      "description": "Host or vendor data, ignored by other players. ImpressDeck keeps export settings in extensions['x-impressdeck'].exports (Player Guidelines §2).",
+      "additionalProperties": {
+        "properties": {
+          "$about": {
+            "type": "string",
+            "description": "Link to a page that explains the extension (never fetched automatically)."
+          },
+          "$schema": {
+            "type": "string",
+            "description": "Link to a JSON Schema for the rest of the block (never fetched automatically)."
+          }
+        }
+      }
     },
     "transition": {
       "type": "string",
@@ -715,6 +727,9 @@
             },
             "train": {
               "$ref": "#/$defs/allowDeny"
+            },
+            "search": {
+              "$ref": "#/$defs/allowDeny"
             }
           }
         }
@@ -727,6 +742,291 @@
         "index": {
           "type": "string",
           "description": "Path of the AI index, normally ai/ai.json."
+        }
+      }
+    },
+    "advisory": {
+      "type": "object",
+      "description": "IX 0.4 (spec §11d): optional viewer-safety labels (minimum age, descriptors, allowed and denied regions). Advisory: players and AI follow them; they never limit what an author may create.",
+      "properties": {
+        "minAge": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99,
+          "description": "Youngest intended viewer, in whole years."
+        },
+        "descriptors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "uniqueItems": true,
+          "description": "Short lowercase tokens for a warning screen: violence, language, nudity, alcohol, drugs, gambling, medical, frightening, flashing, motion, or your own."
+        },
+        "regions": {
+          "type": "object",
+          "description": "ISO 3166-1 alpha-2 country codes. allow: shown only in these (absent = everywhere). deny: never in these. Deny wins.",
+          "properties": {
+            "allow": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              },
+              "uniqueItems": true
+            },
+            "deny": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              },
+              "uniqueItems": true
+            }
+          }
+        },
+        "note": {
+          "type": "string",
+          "description": "Shown to the viewer, e.g. a local rating label."
+        }
+      }
+    },
+    "profile": {
+      "description": "IX 0.4 (spec §3a): how the artifact is meant to be experienced. deck opens in Present; page and video open in Play. Optional; without it a player infers it from page and the host's play setting. The values static, interactive and trusted are the v0.1 draft capability profiles: still accepted, read as having no effect.",
+      "anyOf": [
+        {
+          "enum": [
+            "deck",
+            "page",
+            "video",
+            "static",
+            "interactive",
+            "trusted"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^x-"
+        }
+      ]
+    },
+    "uses": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "IX 0.4 (spec §3a): the optional modules the deck uses (page, motion, narration, semantics, cuts, history, ai, rights, safety, provenance). A hint only: a reader uses a module's features whether or not it is listed.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "meta": {
+      "type": "object",
+      "description": "IX 0.4 (spec §12c): your own key-value data, no prefix needed. Never interpreted by the spec; a host may index its string values."
+    },
+    "accessibility": {
+      "type": "object",
+      "description": "IX 0.4 (spec 12f): accessibility metadata in the schema.org terms EPUB uses. Declarations only.",
+      "properties": {
+        "accessModeSufficient": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true,
+          "description": "Ways of perceiving the content that are enough on their own: textual, visual, auditory, tactile, or combinations such as \"textual,visual\"."
+        },
+        "accessibilityFeature": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true,
+          "description": "Features present: captions, transcript, alternativeText, readingOrder, displayTransformability, highContrastDisplay, reducedMotion, ..."
+        },
+        "accessibilityHazard": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true,
+          "description": "Hazards present: flashing, motion, sound; or none, or unknown."
+        },
+        "accessibilitySummary": {
+          "type": "string",
+          "description": "A plain-language summary of how accessible the deck is."
+        }
+      }
+    },
+    "interactions": {
+      "type": "array",
+      "description": "IX 0.4 (spec 10b): declared interactions (poll, quiz, form, hotspot) built on typed controls. How they look and how answers are collected stays player behaviour. A correct answer is data in the file, not a secret.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "slide"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "poll",
+                  "quiz",
+                  "form",
+                  "hotspot"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "^x-"
+              }
+            ]
+          },
+          "slide": {
+            "type": "string",
+            "minLength": 1
+          },
+          "control": {
+            "type": "string",
+            "description": "The ix-control id of the element that carries it (default: id)."
+          },
+          "question": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "correct": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Quiz: the option ids that are correct."
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "data": {
+      "type": "array",
+      "description": "IX 0.4 (spec 9a): data sources the deck uses. Files live in data/; an API source carries its URL and a snapshot stored in the deck, so the deck plays offline. Fetching stays the author's code or the player's job.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "csv",
+                  "xlsx",
+                  "json",
+                  "pdf",
+                  "pptx",
+                  "api"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "^x-"
+              }
+            ]
+          },
+          "file": {
+            "type": "string",
+            "description": "Path in the deck, normally under data/."
+          },
+          "title": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "boolean",
+            "description": "True for a file kept only as a reference (for example a PDF or deck the numbers came from)."
+          },
+          "url": {
+            "type": "string",
+            "description": "API source URL."
+          },
+          "snapshot": {
+            "type": "string",
+            "description": "Path of the snapshot stored in the deck."
+          },
+          "fetched": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the snapshot was taken."
+          }
         }
       }
     }
@@ -1278,6 +1578,36 @@
               }
             }
           }
+        },
+        "marks": {
+          "type": "array",
+          "description": "IX 0.4 (spec 5.2.7): timed marks linking a moment in the narration to a slide and build point, so \"go back to where it said X\" works. Data only.",
+          "items": {
+            "type": "object",
+            "required": [
+              "t",
+              "slide"
+            ],
+            "properties": {
+              "t": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Seconds from the start of this narration."
+              },
+              "slide": {
+                "type": "string"
+              },
+              "point": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Build point (0 = before the first)."
+              },
+              "text": {
+                "type": "string",
+                "description": "The words spoken at that moment."
+              }
+            }
+          }
         }
       }
     },
@@ -1386,7 +1716,9 @@
         {
           "enum": [
             "allow",
-            "deny"
+            "deny",
+            "y",
+            "n"
           ]
         },
         {

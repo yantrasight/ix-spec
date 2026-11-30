@@ -131,7 +131,11 @@
                     "insert-slide",
                     "replace-slide",
                     "replace-slot",
-                    "hide-slide"
+                    "hide-slide",
+                    "delete-slide",
+                    "move-slide",
+                    "set-notes",
+                    "set-manifest"
                   ]
                 },
                 {
@@ -148,8 +152,23 @@
             },
             "slot": {
               "type": "string"
+            },
+            "html": {
+              "type": "string"
+            },
+            "fields": {
+              "type": "object",
+              "description": "set-notes: the ix-about fields (summary, answers, facts, keywords, talk)."
+            },
+            "path": {
+              "type": "string",
+              "description": "set-manifest: a JSON Pointer into the manifest."
+            },
+            "value": {
+              "description": "set-manifest: the new value."
             }
-          }
+          },
+          "description": "One edit operation (spec 12e): the same shape for live patches (6a), AI edits and history."
         }
       },
       "baseHash": {

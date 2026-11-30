@@ -5,15 +5,29 @@
   <ix-slide id="title">
     <h1>Orbit</h1>
     <p>Launch brief, Q4</p>
-  </ix-slide>
-  <ix-slide id="pricing" ix-change="locked">
+  <ix-about hidden data-hash="sha256:1d4d7aa7112aa7e60851b8cf87ff9303e62b02f0224330035066971a9d9347dd">
+    <p slot="summary">Title slide for the Q4 Orbit launch brief.</p>
+    <li slot="answer">What is this deck about?</li>
+  </ix-about>
+</ix-slide>
+  <ix-slide id="pricing" ix-change="locked" ix-advisory="allow=IN,US">
     <h2>Pricing</h2>
     <p>Orbit Pro is $49 per seat per month.</p>
-  </ix-slide>
+  <ix-about hidden data-hash="sha256:185ea920f397f699767ec900ddaf73021d9df62975391fab8748a3f00b7e7fac">
+    <p slot="summary">Orbit Pro costs $49 per seat per month.</p>
+    <li slot="answer">How much does Orbit cost?</li>
+    <li slot="answer">What is the price of Orbit Pro?</li>
+    <li slot="fact" data-source="pricing" data-value="$49 per seat per month">Orbit Pro price</li>
+  </ix-about>
+</ix-slide>
   <ix-slide id="next-steps">
     <h2>Next steps</h2>
     <p ix-slot="cta" ix-hint="One sentence call to action">Book a demo this week.</p>
     <button ix-control="book-demo">Book a demo</button>
-  </ix-slide>
+  <ix-about hidden data-hash="sha256:574d5d0d94e8aca09049190ce271b5b70d54cb02ae8b1f0b67e70bab429e6858">
+    <p slot="summary">Book a demo this week.</p>
+    <li slot="answer">What should I do next?</li>
+  </ix-about>
+</ix-slide>
 </body>
 </html>

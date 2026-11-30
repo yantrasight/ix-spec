@@ -4,6 +4,10 @@
   ix-pack.py pack   DECK_FOLDER [-o OUT.ixd] [--clean] [--no-ai]
   ix-pack.py unpack PACKAGE     [-o FOLDER]
   ix-pack.py check  PACKAGE
+  ix-pack.py keygen KEYFILE [--name NAME]          make a signing key (needs Node.js and ix-sign.js)
+  ix-pack.py sign   DECK --key KEYFILE [--name N]  sign a deck, folder or package (optional, never blocking)
+  ix-pack.py verify DECK                           signed, modified, invalid or unsigned
+  ix-pack.py pack ... --sign KEYFILE [--name N]    pack and sign in one step
 
 pack     Zips a deck folder deterministically: `mimetype` first and stored, then every file sorted by
          path, forward slashes, UTF-8 names, a fixed 1980-01-01 timestamp, already-compressed media
@@ -71,6 +75,7 @@ def pack(folder, out, clean, no_ai):
                 z.writestr(zi, fh.read())
     os.replace(tmp, out)
     print("packed %d file(s) -> %s" % (len(files) + 1, out))
+    return out
 
 
 def check(pkg, quiet=False):
@@ -154,15 +159,52 @@ def unpack(pkg, out):
     print("unpacked %d file(s) -> %s" % (n, out))
 
 
+def find_ix_sign(explicit=None):
+    here = os.path.dirname(os.path.abspath(__file__))
+    cands = [explicit, os.environ.get("IX_SIGN"),
+             os.path.join(here, "..", "ix-validate", "ix-sign.js"),                       # ix-spec repository layout
+             os.path.join(here, "ix-validate", "ix-sign.js"),                              # specification bundle layout
+             os.path.join(here, "..", "..", "src", "shared", "ixValidate", "ix-sign.js")]  # ImpressDeck checkout
+    for c in cands:
+        if c and os.path.exists(c):
+            return os.path.abspath(c)
+    sys.exit("ix-sign.js not found. Pass --ix-sign PATH or set IX_SIGN. Signing needs Node.js and tools/ix-validate/ix-sign.js.")
+
+
+def run_sign(args, explicit=None):
+    import subprocess
+    node = shutil_which("node")
+    if not node:
+        sys.exit("Node.js is needed for signing (ix-sign.js). Install Node.js 18 or later.")
+    r = subprocess.run([node, find_ix_sign(explicit)] + args)
+    return r.returncode
+
+
+def shutil_which(name):
+    import shutil
+    return shutil.which(name)
+
+
 def main():
     ap = argparse.ArgumentParser(prog="ix-pack", description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("pack"); p.add_argument("folder"); p.add_argument("-o", "--out"); p.add_argument("--clean", action="store_true"); p.add_argument("--no-ai", action="store_true")
+    p = sub.add_parser("pack"); p.add_argument("folder"); p.add_argument("-o", "--out"); p.add_argument("--clean", action="store_true"); p.add_argument("--no-ai", action="store_true"); p.add_argument("--sign"); p.add_argument("--name"); p.add_argument("--ix-sign")
+    kg = sub.add_parser("keygen"); kg.add_argument("keyfile"); kg.add_argument("--name"); kg.add_argument("--ix-sign")
+    sg = sub.add_parser("sign"); sg.add_argument("deck"); sg.add_argument("--key", required=True); sg.add_argument("--name"); sg.add_argument("--out"); sg.add_argument("--ix-sign")
+    vf = sub.add_parser("verify"); vf.add_argument("deck"); vf.add_argument("--json", action="store_true"); vf.add_argument("--ix-sign")
     u = sub.add_parser("unpack"); u.add_argument("package"); u.add_argument("-o", "--out")
     c = sub.add_parser("check"); c.add_argument("package")
     a = ap.parse_args()
-    if a.cmd == "pack":
-        pack(a.folder, a.out, a.clean, a.no_ai)
+    if a.cmd == "keygen":
+        sys.exit(run_sign(["keygen", a.keyfile] + (["--name", a.name] if a.name else []), a.ix_sign))
+    elif a.cmd == "sign":
+        sys.exit(run_sign(["sign", a.deck, "--key", a.key] + (["--name", a.name] if a.name else []) + (["--out", a.out] if a.out else []), a.ix_sign))
+    elif a.cmd == "verify":
+        sys.exit(run_sign(["verify", a.deck] + (["--json"] if a.json else []), a.ix_sign))
+    elif a.cmd == "pack":
+        out = pack(a.folder, a.out, a.clean, a.no_ai)
+        if a.sign:
+            sys.exit(run_sign(["sign", out, "--key", a.sign] + (["--name", a.name] if a.name else []), a.ix_sign))
     elif a.cmd == "unpack":
         unpack(a.package, a.out)
     else:

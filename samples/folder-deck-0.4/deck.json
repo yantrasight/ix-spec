@@ -33,10 +33,40 @@
       "read": "allow",
       "quote": "allow",
       "modify": "slots",
-      "train": "deny"
+      "train": "deny",
+      "search": "allow"
     }
   },
   "ai": {
     "index": "ai/ai.json"
-  }
+  },
+  "advisory": {
+    "minAge": 16,
+    "regions": {
+      "deny": [
+        "KP"
+      ]
+    },
+    "note": "Business content for sales teams."
+  },
+  "meta": {
+    "team": "sales",
+    "campaign": "orbit-q4"
+  },
+  "extensions": {
+    "x-example-crm": {
+      "$about": "https://example.com/ix/crm",
+      "$schema": "https://example.com/ix/crm.schema.json",
+      "accountId": "A-1234"
+    }
+  },
+  "profile": "deck",
+  "uses": [
+    "semantics",
+    "history",
+    "ai",
+    "rights",
+    "safety",
+    "provenance"
+  ]
 }

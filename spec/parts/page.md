@@ -1,0 +1,36 @@
+# IX module: page
+
+| | |
+|---|---|
+| **Module** | `page`, version 1 |
+| **Part of** | IX Open Presentation Format 0.4 (Draft) |
+| **Needs** | the core (`core.md`) |
+| **Sections** | §4.5 |
+
+> This file is part of the specification, which is written as a small core plus module documents. The full text, generated from them, is `ix-format-spec-0.4.md`. Section numbers are the same in both.
+
+### 4.5 Pages: physical sizes (normative)
+
+For printed or print-like documents (A4 brochures, Letter one-pagers, cards, posters), a deck declares a physical page. `frame` stays the ratio; `page` adds a physical size.
+
+```json
+"page": "A4"
+"page": "210x297mm"
+"page": { "size": "A4", "orientation": "landscape", "bleed": "3mm" }
+```
+
+| Field | Values |
+|---|---|
+| `size` (or the string form) | Named: `A3`, `A4`, `A5`, `A6`, `B5`, `Letter`, `Legal`, `Tabloid`, `card` (85×55 mm), `postcard` (148×105 mm), or `x-…`. Custom: `<w>x<h><unit>` with unit `mm`, `cm`, `in`, `pt` or `px`. |
+| `orientation` | `portrait` (default for named sizes) or `landscape`. Custom sizes use their own width and height. |
+| `bleed` | Length added on every side for print (`3mm`, `0.125in`). Default `0`. |
+
+Rules:
+1. **One `<ix-slide>` per page.** There is no flowing pagination in 0.3: content never flows from one page to the next.
+2. **Fixed canvas at trim size.** `page` implies a fixed canvas whose CSS size is the trim size at **1 in = 96 CSS px** (A4 portrait = 793.7 × 1122.5 px). `fit` defaults to `scale`.
+3. **Bleed** extends the canvas on every side; content in the bleed is shown in print exports and cropped on screen. The host exposes `--ix-bleed` and `--ix-trim-*`.
+4. **Overflow is clipped** to the page (plus bleed) and reported by lint.
+5. **`frame` is derived from `page`** when absent (A4 portrait → `210:297`). If both are present and disagree, validators warn and `page` wins for print.
+6. On phones a page document scales with pinch-zoom by default; a portrait variant is optional.
+7. Absent `page` means the deck has no physical size (normal screen decks). Tools MUST NOT add `page` to existing decks automatically.
+
