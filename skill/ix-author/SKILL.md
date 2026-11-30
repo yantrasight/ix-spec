@@ -1,6 +1,6 @@
 ---
 name: ix-author
-version: 0.1.0
+version: 0.2.0
 description: Write valid IX Open Presentation Format files (.ix.html, deck folders, .ixd packages), IX 0.4 draft. Use when the user asks for an IX deck or an .ix.html file, or wants an existing IX file checked, fixed or upgraded to the current draft.
 ---
 
@@ -8,7 +8,7 @@ description: Write valid IX Open Presentation Format files (.ix.html, deck folde
 
 IX is an open format for presentations where every slide is free HTML, CSS and JavaScript. A small strict layer (a JSON manifest and `<ix-slide>` marks) tells any IX player where the slides are and how they are timed. Slide **content** is yours to design; the **file structure** must follow the rules below so every player reads it the same way.
 
-Spec: `spec/ix-format-spec-0.4.md` in the IX repository. Read `format.md` (next to this file) before writing, and `ai-layer.md` only when the user wants rights or an AI layer.
+Spec: `spec/ix-format-spec-0.4.md` in the IX repository. Read `format.md` (next to this file) before writing (it also covers `ix-about`, `profile`/`uses`, packing and what not to do), and `ai-layer.md` only when the user wants rights or an AI layer.
 
 ## 1. Deliver one self-contained file
 Unless the user asks for a folder or package, write ONE complete `.ix.html` document in a single code block, and tell the user to save it with the `.ix.html` extension. It opens in any browser and in any IX player.
