@@ -1,0 +1,23 @@
+name: ix-format
+on:
+  push:
+  pull_request:
+
+jobs:
+  ix-format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install validator dependencies
+        working-directory: tools/ix-validate
+        run: npm ci
+      - name: Conformance
+        run: node conformance/run.js
+      - name: Spec parts check
+        run: python3 tools/spec-parts/spec-parts.py check
