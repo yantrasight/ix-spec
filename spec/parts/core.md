@@ -76,6 +76,8 @@ Literally a web page. Opens in any browser (with a small embedded player), and i
 </html>
 ```
 
+**Files beside a single file.** A loose `.ix.html` may refer to media next to it. A player that serves it from outside a deck folder (for example from Downloads) serves only these sibling folders and nothing else: `media/`, `assets/`, `lib/`, `theme/`, `narration/`, `data/`, `fonts/`, `layers/`, `slides/`, `notes/`, `ai/`, `rights/` and `<name>.media/` (where `<name>` is the file's own name without `.ix.html`). It never serves other files beside it, so a deck cannot read what happens to sit in the same folder. A deck folder (with `deck.json`) or a package is served whole.
+
 ### 2.2 Folder — working format
 
 ```
@@ -393,6 +395,10 @@ Creative freedom and safety don't actually conflict, because the risks are about
 | Video, audio, motion, 3D | Full | Full |
 | Network / live data / web embeds (YouTube, Figma, maps) | Allowed | Asked once per site |
 | Camera, mic (live demos), clipboard | Asked once | Asked once |
+| Location | Asked once | Asked once |
+| Devices (USB, HID, serial, Bluetooth) | Never | Never |
+| Popups (the deck's own windows) | Allowed | Allowed, same limits as the deck |
+| External links (to a web page) | Open in the browser | Asked first, then open in the browser |
 | Local files, other decks, Node/Electron, your accounts | Never | Never |
 
 How: each deck runs in its own isolated renderer process with no Node access. That's an implementation detail in Electron, invisible to authors. **No feature is removed from untrusted decks; only access to the outside is gated.** A deck from an untrusted source can be "trusted" with one click (and remembered by deck id + signature).
