@@ -51,7 +51,7 @@ const REMOVED = { intent: 'use defaults.points / narration.defaultMode; run ix-u
 const MEDIUMS = ['screen', 'print', 'video'];
 const RATIO_CLASSES = ['landscape-wide', 'landscape', 'square-ish', 'portrait', 'compact', 'regular', 'large'];
 const RATIO_RE = /^[0-9]+(\.[0-9]+)?[:x][0-9]+(\.[0-9]+)?$/;
-const PAGE_MM = { A3: [297, 420], A4: [210, 297], A5: [148, 210], A6: [105, 148], B5: [176, 250], Letter: [215.9, 279.4], Legal: [215.9, 355.6], Tabloid: [279.4, 431.8], card: [85, 55], postcard: [148, 105] };
+const PAGE_MM = { A0: [841, 1189], A1: [594, 841], A2: [420, 594], A3: [297, 420], A4: [210, 297], A5: [148, 210], A6: [105, 148], A7: [74, 105], B0: [1000, 1414], B1: [707, 1000], B2: [500, 707], B3: [353, 500], B4: [250, 353], B5: [176, 250], B6: [125, 176], Letter: [215.9, 279.4], Legal: [215.9, 355.6], Tabloid: [279.4, 431.8], Executive: [184.2, 266.7], Statement: [139.7, 215.9], card: [85, 55], postcard: [148, 105] };
 const UNIT_MM = { mm: 1, cm: 10, in: 25.4, pt: 25.4 / 72, px: 25.4 / 96 };
 const WAIT_FOR = ['narration', 'video', 'points', 'reading', 'none'];
 const toSeconds = v => {
@@ -184,12 +184,21 @@ function checkManifest(m, r, where, modern, declared) {
   if (m.ixVersion && !m.ix) r.info('legacy-v01', '"ixVersion" is the v0.1 draft name; use "ix".', where);
   if (typeof m.profile === 'string' && ['static', 'interactive', 'trusted'].includes(m.profile)) r.info('legacy-v01', `"profile": "${m.profile}" is the v0.1 draft capability profile; it is read but has no effect. IX 0.4 uses profile for deck, page or video (spec §3a).`, where);
   if (!validateManifestSchema(m)) {
+    let sizeSaid = false;
     for (const e of validateManifestSchema.errors) {
       if (e.keyword === 'if' || e.keyword === 'anyOf') continue;
       if (e.keyword === 'not' && /^\/cuts\/\d+\/id$/.test(e.instancePath)) continue; // reported as cut-id-reserved
       if (e.keyword === 'pattern' && e.params && e.params.pattern === '^x-') continue;
       if (e.keyword === 'enum' && e.params && e.params.allowedValues) e.params.allowedValues = e.params.allowedValues.concat(['or a custom x- value']);
       const p = e.instancePath || '(root)';
+      if (p === '/page' || p === '/page/size') {
+        if (!sizeSaid) { sizeSaid = true; const v = typeof m.page === 'string' ? m.page : m.page && m.page.size; r.error('schema', `${p} "${v}" is not a page size. Use a name (A0 to A7, B0 to B6, Letter, Legal, Tabloid, Executive, Statement, card, postcard) or write the size as <width>x<height><unit>, for example "420x594mm" or "5x7in" (spec §4.5).`, where); }
+        continue;
+      }
+      if (e.keyword === 'pattern' && (p === '/frame' || /^\/formats\/\d+$/.test(p))) {
+        r.error('schema', `${p} "${p === '/frame' ? m.frame : m.formats[+p.split('/')[2]]}" is not a ratio. Write it as <width>:<height> with any positive numbers, for example 16:9, 4:5 or 1.91:1 (spec §4.4.2).`, where);
+        continue;
+      }
       if (p.startsWith('/voices/') && /consent/.test(JSON.stringify(e))) {
         r.error('voice-consent', `Voice "${p.split('/')[2]}" uses a cloned voice without consent metadata (spec §5.2.2).`, where); continue;
       }

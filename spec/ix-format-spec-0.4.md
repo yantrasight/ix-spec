@@ -363,11 +363,11 @@ For printed or print-like documents (A4 brochures, Letter one-pagers, cards, pos
 
 | Field | Values |
 |---|---|
-| `size` (or the string form) | Named: `A3`, `A4`, `A5`, `A6`, `B5`, `Letter`, `Legal`, `Tabloid`, `card` (85×55 mm), `postcard` (148×105 mm), or `x-…`. Custom: `<w>x<h><unit>` with unit `mm`, `cm`, `in`, `pt` or `px`. |
+| `size` (or the string form) | Named: `A0` to `A7`, `B0` to `B6` (ISO 216 and ISO 216 B), `Letter`, `Legal`, `Tabloid`, `Executive` (184.2×266.7 mm), `Statement` (139.7×215.9 mm), `card` (85×55 mm), `postcard` (148×105 mm), or `x-…`. Custom: `<w>x<h><unit>` with unit `mm`, `cm`, `in`, `pt` or `px`. |
 | `orientation` | `portrait` (default for named sizes) or `landscape`. Custom sizes use their own width and height. |
 | `bleed` | Length added on every side for print (`3mm`, `0.125in`). Default `0`. |
 
-**Any size is valid (normative).** The named sizes are conveniences, not a closed list. Every other size (A0 to A2, A7, B0 to B4, B6, Ledger, Executive, 18×24 in and 24×36 in posters, 500×700 mm and 50×70 cm posters, a wedding card, a roll-up banner) is written `<w>x<h><unit>` and a reader MUST accept it, with any positive width and height. Later drafts may add names; a deck that uses the custom form stays valid.
+**Any size is valid (normative).** The named sizes are conveniences, not a closed list. Every other size (Ledger, 3.5×2 in business cards, 18×24 in and 24×36 in posters, 500×700 mm and 50×70 cm posters, a wedding card, a roll-up banner) is written `<w>x<h><unit>` and a reader MUST accept it, with any positive width and height. Later drafts may add names; a deck that uses the custom form stays valid.
 
 Rules:
 1. **One `<ix-slide>` per page.** There is no flowing pagination in 0.3: content never flows from one page to the next.
