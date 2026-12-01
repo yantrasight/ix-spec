@@ -541,7 +541,7 @@ Narration is a capability the presenter switches on and off **live, during the s
 - **Clicks during narration:** "next" jumps to the next cue (keeping voice and visuals in sync); "pause" pauses voice and timeline together.
 - **Audience-side players** (shared link, mobile app): the viewer gets the same toggle unless the deck sets `"narration": {"viewerToggle": false}`.
 - **Signals:** host sends `narration("on"|"off")` through the Player Protocol (§6) so interactive slides can react. Captions follow narration on/off unless shown separately.
-- Slides without rendered narration ignore the toggle. Players never generate speech from a script at presentation time; only narration audio stored in the deck is played (A10).
+- Slides without rendered narration: a player MAY voice the slide's own script (§5.2.8, A34) with the voice named by its tag and the timed marks stored in the deck. Narration audio stored in the deck always plays untouched and is never replaced by speech made at presentation time.
 
 #### 5.2.6a Voice choice (optional)
 A narrated deck may offer the same narration in several voices (for example US or Indian English, female or male), chosen by the presenter while presenting and by the exporter when rendering video.
@@ -549,19 +549,48 @@ A narrated deck may offer the same narration in several voices (for example US o
 ```json
 "voiceChoice": { "default": "in-female", "options": ["in-female", "in-male", "us-female", "us-male"] }
 ```
-- **Ids.** Standard ids: `us-f1`, `us-f2`, `uk-f1`, `us-m1`, `us-m2`, `uk-m1` (US and UK English) and `in-f1`, `in-f2`, `in-f3`, `in-m1`, `in-m2`, `in-m3` (Indian English); `f` = female, `m` = male. The earlier ids `us-female`, `us-male`, `in-female`, `in-male` stay valid and mean `us-f1`, `us-m1`, `in-f1`, `in-m1`. Players map ids to bundled voices, with system fallbacks; the ids name a voice family, not an exact sound, so a player may improve a voice over time. An option may instead name a role in `voices` (§5.2.2), or be `x-…`. `default` MUST be one of `options`.
+- **Ids.** Standard ids: `us-f1`, `us-f2`, `uk-f1`, `us-m1`, `uk-m1` (US and UK English); `f` = female, `m` = male. Ids and character names are separate: the id never changes, the name (for example Maya for `us-f1`) is for people. Retired ids stay valid and resolve to the nearest kept voice, so old decks still play: `us-female` and `us-male` mean `us-f1` and `us-m1`; `in-f1`, `in-f2`, `in-f3` and `in-female` mean `uk-f1`; `in-m1`, `in-m2`, `in-m3` and `in-male` mean `uk-m1`; `us-m2` means `us-m1`. Players map ids to bundled voices, with system fallbacks; the ids name a voice family, not an exact sound, so a player may improve a voice over time. An option may instead name a role in `voices` (§5.2.2), or be `x-…`. `default` MUST be one of `options`.
 - **Files.** The default choice owns `narration/<slide>.*` as today. Every other option has `narration/<slide>.<choice>.*` (audio, WebVTT captions, cue timings).
 - **Markup.** The slide's narration `<audio>` may carry `data-ix-voice="<current id>"` and `data-ix-voices='{"in-male": {"label": "…", "src": "…", "vtt": "…", "cues": "…", "duration": 14.2}, …}'`. A player that ignores these plays the default audio, so no player breaks.
 - **Index.** `narration[<slide>].choices` = `{ "<id>": { "src": "…", "duration": 14.2 } }` is an informative index for players and exporters.
 - **Switching.** A player that supports choice swaps audio, cues and captions together, from the current cue. Controls are player UI (Player Guidelines §3); a video export picks one voice (Player Guidelines §2, `voice`).
 - Timing (§5.7) uses the measured length of the **chosen** voice.
 
+#### 5.2.8 Script, timings, voice tag and takes (decision A34)
+
+Every deck with narration MUST carry, for each narrated slide, **the script** (§5.2.1), **timed marks** (§5.2.7) and **the voice tag**, whether or not the audio is packaged with it. Together they let a player voice a slide that has no audio, caption it, and let a person change the voice later.
+
+- **Voice tag.** The slide's narration `<audio>` carries `data-ix-voice="<id>"` (a standard id, a role in `voices`, or `x-…`). It names the voice that made the audio; it is not the character name.
+- **AI marker.** Audio made by a synthetic voice carries `data-ix-ai="voice"`. Audio a person recorded does not; a cloned voice carries it and its consent (§5.2.2). Players and exporters MUST NOT hide the marker from people who ask.
+- **Packaged audio plays untouched.** When a slide has audio, a player plays exactly that audio. It never regenerates, retimes or replaces it.
+- **No audio.** When a slide has a script but no audio, a player MAY speak the script with the tagged voice (or the nearest voice it has), using the stored marks for timing and cues. This is a player capability, not a deck instruction; a deck never calls a speech service (A33).
+- **Takes.** A slide may keep several takes of its narration: each take records its voice tag, whether it is AI-made, the hash of the script and of the slide it was made for (§2.4), its marks and its date. One take is active (the audio players use). The first take is the **original** and stays recoverable. A tool MAY warn when a new take uses a voice it rates lower than the one it replaces.
+- **Changing the voice.** A person may replace a slide's voice from the app. Because the same engine makes the new take at the same quality, this is safe for synthetic narration. A tool MUST NOT replace narration a person recorded, or a cloned voice, without an explicit yes from a person; it keeps the earlier audio as a take.
+- **Manifest.** The slide's entry in `narration` MAY carry `script` (path), `voice` (the tag), `ai` (true for a synthetic voice), `duration` (seconds) and `marks[]` (§5.2.7). Settings sit beside the slide entries: `reveals` and `lead` (§5.2.9). A slide id MUST NOT be `reveals` or `lead`. A sample is `samples/narration-reveals.ix.html`.
+- **Change detection.** A tool compares the content hash of the slide (§2.4) and the script hash stored with the active take to tell when narration is out of date. It never decides that from file times.
+
+#### 5.2.9 Narration follows reveals (decision A35)
+
+When a slide reveals text or graphics in steps, the voice and the reveal MUST move together: the text is on screen as the voice reaches it, never after it and never far before it.
+
+- **Points.** A *point* is a step the slide reveals: a marked build (`ix-at="pause"`, `point`, `click` or `step`, `.fragment`, `ix-build`, `ix-point`), numbered from 1 in order, or, in a slide without marked builds, a beat a player infers from the slide's own timed animations (§5.1a). The animation's own start time is then the time its words are spoken.
+- **Where the voice reaches each point.** The script says it with `[step]` (§5.2.1), which gives the cue `step:N`; or a mark with `point: N` (§5.2.7). The number of `[step]` markers MUST equal the number of marked points. A tool that writes narration SHOULD write them (so a deck is cue-synced by default), and a tool SHOULD warn when the counts differ, because the voice then drifts from the text.
+- **Reveal pacing** is `narration.reveals` in the manifest: `click` or `voice`. A player MAY let the presenter change it live. Absent, a player uses `click` while someone presents live and `voice` for auto-play, Play, kiosk and video export.
+  - `click`: the voice stops where the next point begins and waits. The presenter's click shows the point and starts the voice at that point, after at most `lead`. A click while the voice is still in the earlier segment skips the rest of that segment. Back hides the point and replays the segment that is now the last one shown. Pause, resume and turning narration off and on keep voice and text together (turning it on mid-slide starts at the point on screen).
+  - `voice`: the voice reveals. Point N appears `lead` before the voice reaches it. Auto-play waits for the voice (§5.7) and moves on only after it ends and the last point is shown. Nothing waits for a click.
+- **Lead.** `narration.lead` is seconds (0 to 2, default 0.25): how long before its words a point appears in `voice` pacing, and how long after a click the voice resumes in `click` pacing.
+- **One audio or one clip per point.** The canonical form is one audio per slide with marks. A deck MAY instead nest a narration `<audio>` inside each step's element, which then plays when that step is revealed; a player that supports that and marks uses either, never both.
+- **Narration off.** Slides work exactly as without narration: clicks, or timing from `wait-for` and `dwell` (§5.6).
+- **Reduced motion.** Points still appear when the voice reaches them (or on the click); only the animation is shortened.
+- **No audio.** A player that voices the slide's script (§5.2.8) splits it at the same `[step]` markers and paces it the same way.
+- **Video export.** Points appear at the voice's marks; the soundtrack is one continuous take (the voice is never paused or cut).
+
 #### 5.2.6 Mix and ducking
 Audio buses: `narration`, `music`, `sfx`, `media` (video soundtracks). Host defaults: music ducks −12 dB under narration with 300 ms attack / 800 ms release; video audio ducks music; per-deck and per-slide overrides (`"mix": {"music": {"duckDb": -15}}`). Loudness normalised to −16 LUFS (−14 for video export). Master volume and per-bus mute in the player.
 
 #### 5.2.7 Timed marks (optional)
 
-A narration entry MAY carry `marks[]`: `{ "t": 42.5, "slide": "pricing", "point": 2, "text": "the Pro plan" }`. Each mark links a moment of the narration (seconds from its start) to a slide and, optionally, a build point (0 = before the first), with the words spoken there. They are data only: a player, an AI or a search tool can use them to answer "go back to where it said X". The host that measures the audio (§5.7) writes them; a hand-written mark is as valid. Marks are in time order, and `slide` names an existing slide.
+A narration entry MAY carry `marks[]`: `{ "t": 42.5, "slide": "pricing", "point": 2, "text": "the Pro plan" }`. Each mark links a moment of the narration (seconds from its start) to a slide and, optionally, a build point (0 = before the first), with the words spoken there. A mark with a `point` number says the voice reaches build point N at `t`; players use it to keep voice and text together (§5.2.9). Marks are also data for a player, an AI or a search tool answering "go back to where it said X". The host that measures the audio (§5.7) writes them; a hand-written mark is as valid. Marks are in time order, and `slide` names an existing slide.
 
 ### 5.3 Sound
 Background music (as a layer, with ducking under narration), per-element sound effects (`ix-sound="whoosh"` on enter), spatial audio optional. Global mute and volume are host controls.
@@ -1484,6 +1513,8 @@ The values are an open vocabulary. A player MAY show a warning from `accessibili
 | A31 | Decided (2026-11-30): basic signing is in 0.4, optional and never blocking. |
 | A32 | Decided (2026-11-30): the spec defines what a deck declares; how a player behaves is each vendor's differentiator, so player behaviour belongs in the non-normative player guidelines. |
 | A33 | Decided (2026-11-30): a deck has no way to call AI models or MCP tools; that stays in the player, within the rights block. |
+| A34 | Decided (2026-12-01), partly reversing A10: packaged narration plays untouched; with no audio a player MAY voice the deck's own script with its voice tag and timed marks; every narrated deck carries script, marks and voice tag; each take carries the voice tag and an AI marker; the first take is always recoverable; narration a person recorded or a cloned voice made is never replaced without an explicit yes (§5.2.8). |
+| A35 | Decided (2026-12-01): narration follows reveals. The voice and the text of a step move together: with a click the voice waits for the presenter at each point and starts at it; in auto-play, Play and video the voice reveals each point as it reaches it. Scripts mark each point with [step]; tools write them by default and warn when the count differs from the slide's points (§5.2.9). |
 
 ## 16. Open questions
 

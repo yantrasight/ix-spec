@@ -42,7 +42,11 @@ Declare what a slide waits for, not seconds: `wait-for="narration points"` (or `
 - A remote URL is allowed only with a local `ix-fallback="media/..."`.
 
 ## Narration (§5.2)
-Narration is recorded audio stored in the deck; players never speak a script live. Scripts live in `narration/<slide>.ixs.md` with `{cue:name}`, `[pause 600ms]` and `[voice role]` markup. Slides name voice roles, never engine voice ids. A cloned voice needs consent metadata.
+Narration is audio stored in the deck, with its script, so a player can caption it, re-voice it or, when a slide has a script and no audio, speak the script. Packaged audio always plays untouched. Scripts live in `narration/<slide>.ixs.md` with `{cue:name}`, `[step]`, `[pause 600ms]` and `[voice role]` markup. Slides name voice roles, never engine voice ids. A cloned voice needs consent metadata.
+- **Carry the script, the marks and the voice tag.** For each narrated slide keep the script, `narration[<slide>].marks[]` (`{ "t": seconds, "slide": "<id>", "point": N, "text": "..." }`, in time order) and, on the narration `<audio>`, `data-ix-voice="<voice id or role>"`. Mark audio made by a synthetic voice with `data-ix-ai="voice"`; leave the marker off audio a person recorded.
+- **Voice follows reveals (§5.2.9).** If a slide reveals things step by step (`ix-at="pause"`, `.fragment`), write one `[step]` in the script where the voice reaches each point, in order, so the number of `[step]` markers equals the number of points. Do not hand-time reveals with `animation-delay` against the voice; they drift. To make a build follow a word instead, use `ix-at="cue:name"` and `{cue:name}`. Optional manifest settings: `narration.reveals` (`click`: the voice waits for the presenter at each point; `voice`: points appear as the voice reaches them) and `narration.lead` (seconds, default 0.25).
+- **Takes.** Keep an earlier recording when a slide is narrated again (for example under `narration/takes/`), and never replace narration a person recorded or a cloned voice made without being asked.
+- Standard voice ids are `us-f1`, `us-f2`, `uk-f1`, `us-m1`, `uk-m1`; any id of another voice must be a role in `voices` or start with `x-`.
 
 ## Theme and light/dark (§7)
 Use tokens, not literal colours: `--ix-color-bg`, `--ix-color-fg`, `--ix-color-accent`, `--ix-color-muted`, `--ix-color-surface`, `--ix-color-line`, `--ix-font-heading`, `--ix-font-body`. Declare `theme.modes: ["light","dark"]` and a token set for each, or use CSS `light-dark(a, b)`.

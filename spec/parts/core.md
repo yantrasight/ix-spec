@@ -614,6 +614,8 @@ IX leaves room for authors, tools and vendors to carry their own data, and never
 | A31 | Decided (2026-11-30): basic signing is in 0.4, optional and never blocking. |
 | A32 | Decided (2026-11-30): the spec defines what a deck declares; how a player behaves is each vendor's differentiator, so player behaviour belongs in the non-normative player guidelines. |
 | A33 | Decided (2026-11-30): a deck has no way to call AI models or MCP tools; that stays in the player, within the rights block. |
+| A34 | Decided (2026-12-01), partly reversing A10: packaged narration plays untouched; with no audio a player MAY voice the deck's own script with its voice tag and timed marks; every narrated deck carries script, marks and voice tag; each take carries the voice tag and an AI marker; the first take is always recoverable; narration a person recorded or a cloned voice made is never replaced without an explicit yes (§5.2.8). |
+| A35 | Decided (2026-12-01): narration follows reveals. The voice and the text of a step move together: with a click the voice waits for the presenter at each point and starts at it; in auto-play, Play and video the voice reveals each point as it reaches it. Scripts mark each point with [step]; tools write them by default and warn when the count differs from the slide's points (§5.2.9). |
 
 ## 16. Open questions
 

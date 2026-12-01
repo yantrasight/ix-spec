@@ -647,7 +647,8 @@ async function validate(target) {
     if (manifest && Array.isArray(manifest.slides)) for (const s of manifest.slides) if (s.src) entries.add(s.src.replace(/^\.?\//, ''));
     if (manifest && manifest.entry) entries.add(manifest.entry);
     if (!entries.size && deck.files.has('index.html')) entries.add('index.html');
-    if (!entries.size) for (const f of deck.files.keys()) if (/\.ix\.html$/i.test(f)) entries.add(f);
+    // history/ holds earlier revisions of the same deck, exports/ is output: neither is a deck of its own (same rule as a folder, spec 2.3)
+    if (!entries.size) for (const f of deck.files.keys()) if (/\.ix\.html$/i.test(f) && !/^(history|exports)\//i.test(f) && !/(^|\/)[^/]*\.history\//i.test(f)) entries.add(f);
     for (const e of entries) { const t = await readText(deck, e); if (t !== null) htmlSources.push([e, t]); }
   }
 

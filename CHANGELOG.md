@@ -2,6 +2,7 @@
 
 ## Repository
 
+- **2026-12-01**: spec sync for narration. §5.2.8 (script, timed marks, voice tag and AI marker travel with the deck; takes; packaged audio plays untouched; a player MAY speak a script when a slide has no audio) and §5.2.9 (narration follows reveals: `[step]` cues, reveal pacing `click` or `voice`, `narration.reveals`, `narration.lead`); standard voice ids reduced to `us-f1`, `us-f2`, `uk-f1`, `us-m1`, `uk-m1`; schema fields `narration.reveals`, `narration.lead`, entry `ai` and `duration`; `ix-validate` no longer counts a package's `history/` revisions as extra decks; sample `narration-reveals.ix.html`. IX authoring skill 0.4.0 adds narration authoring guidance.
 - **2026-12-01**: IX authoring skill 0.3.0 adds a quiet version stamp line (`ix-author skill X · IX 0.4`).
 - **2026-11-30**: first public working draft. IX 0.4 spec, schemas, samples, reference tools (`ix-validate`, `ix-hash`, `ix-pack`, `ix-upgrade`), conformance runner and the IX authoring skill 0.1.0. Schema `$id` values moved to `https://www.yantrasight.com/ix/draft/schemas/` to match this repository. Code, schemas, samples and skill are MIT; the spec text is CC BY 4.0. Patent promise in `PATENTS.md`, naming policy in `TRADEMARKS.md`.
 
@@ -54,6 +55,8 @@ Schema means the JSON Schema files (`ix-deck`, `ix-history`, and the new `ix-ai`
 | 24 | One edit operation format (§12e) | Spec and history schema | Live patches, history and AI edits share one list of operations (eight kinds) with a base hash |
 | 25 | Timed narration marks (§5.2.7) | Schema and spec | `marks[]` ties words in a narration to builds on the timeline |
 | 26 | Behaviour moved out of the spec | Spec | What a player does (safe reading, AI roles, advisory handling, live patch approval, trust memory) is each vendor's own work. The spec only says what a deck declares; the non-normative `ix-player-guidelines.md` carries the rest |
+| 27 | Script, timings, voice tag and takes (§5.2.8) | Spec | Every narrated deck carries each slide's script, timed marks and a voice tag (`data-ix-voice`); synthetic audio carries `data-ix-ai="voice"`; a slide may keep several takes and the first stays recoverable; packaged audio plays untouched and a player MAY voice the script when there is no audio; narration made by a person or a cloned voice is never replaced without an explicit yes. Standard voice ids are now `us-f1`, `us-f2`, `uk-f1`, `us-m1`, `uk-m1`; retired ids still resolve to the nearest kept voice |
+| 28 | Narration follows reveals (§5.2.9) | Spec | The voice and the text of a step move together. `[step]` cues or marks with `point` say where the voice reaches each point; reveal pacing `click` (the voice waits for the presenter and starts at the point) or `voice` (the point appears just before its words); `narration.reveals` and `narration.lead` in the manifest |
 
 Also in 0.4:
 - Versioning text rewritten: numbered drafts may change; the additive rule binds from 1.0 (§12). Drafts are published as public working drafts.

@@ -77,6 +77,7 @@ During a video render the player exposes the active safe zone as `--ix-safe-top/
 | Skip to next slide (ignore points) | Shift+→ or Shift+N | |
 | Points mode (click → auto → all) | Shift+A | Scope: this slide or whole show, remembered for the session |
 | Narration on/off | V | `N` is next slide in PowerPoint, so not used |
+| Reveal pacing | (command) | `{cmd: "reveals", mode?}`, URL parameter `reveals=click or reveals=voice`, manifest `narration.reveals`; no mode = switch. `click`: the voice waits at each point for the presenter; `voice`: points follow the voice (spec §5.2.9). Presenter view shows when the voice is waiting for a click. |
 | Next narration voice | Shift+V | Cycles `voiceChoice.options`; also URL parameter `voice=<id>` and command `{cmd: "voice", id?}` (no id = cycle) |
 | Light/dark | Shift+L | Hidden when the deck or slide is mode-locked |
 | Black / white screen | B / W | PowerPoint parity |

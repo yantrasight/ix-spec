@@ -1,6 +1,6 @@
 ---
 name: ix-author
-version: 0.3.0
+version: 0.4.0
 description: Write valid IX Open Presentation Format files (.ix.html, deck folders, .ixd packages), IX 0.4 draft. Use when the user asks for an IX deck or an .ix.html file, or wants an existing IX file checked, fixed or upgraded to the current draft.
 ---
 
