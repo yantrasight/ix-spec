@@ -36,3 +36,9 @@ Rules:
 6. On phones a page document scales with pinch-zoom by default; a portrait variant is optional.
 7. Absent `page` means the deck has no physical size (normal screen decks). Tools MUST NOT add `page` to existing decks automatically.
 
+#### 4.5.3 Pages on screens and in video
+
+A page lists the screen formats it has designed next to its paper size (`formats`, §4.4.2). On a screen or in video a player shows the page at the listed format nearest the window, or at the one it was asked for. Paper (print, PDF) always uses the trim size.
+
+**A format the page does not list (normative).** When a player is asked for a ratio the page does not list (a host export choice, a requested format, a cut's `format`), it MUST NOT stretch or crop the page, and it MUST NOT quietly fall back to the paper shape. It shows the whole page, fitted, inside a stage of the asked shape, with bars where the two shapes differ. A recorder that films a page into another shape MAY add a camera that follows the story, and if it does it opens and closes on the whole page. When no ratio is asked ("follow the window"), the nearest listed format still decides, and a window shape that is not listed keeps the trim.
+

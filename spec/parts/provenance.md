@@ -65,7 +65,7 @@ An author can sign a deck so that a player can tell, offline, who signed it and 
 
 No state blocks opening. A player decides what to show. Editing a signed deck makes it `modified`; sign it again after the edit.
 
-**Names and keys.** `signer.name` is a label the key holder wrote. A player SHOULD show it with a short fingerprint of the key (the first 16 hex digits of the SHA-256 of the 32 key bytes), and treat the name as checked only for a key the person has chosen to trust. A key is one small file that the signer keeps private and backed up. If it is lost, the signer makes a new key: old decks still verify and show the old fingerprint. If it leaks, the signer stops using it and says so wherever they publish. Distributing keys and revoking them are left to the host and the signer.
+**Names and keys.** `signer.name` is a label the key holder wrote. A player SHOULD show it with a short fingerprint of the key (the first 8 bytes of the SHA-256 of the key's SubjectPublicKeyInfo DER, as four groups of four uppercase hex digits, `XXXX XXXX XXXX XXXX`), and treat the name as checked only for a key the person has chosen to trust. A key is one small file that the signer keeps private and backed up. If it is lost, the signer makes a new key: old decks still verify and show the old fingerprint. If it leaks, the signer stops using it and says so wherever they publish. Distributing keys and revoking them are left to the host and the signer.
 
 **Trust (§8).** Trust is remembered as the deck id plus the signer's key, as §8 describes.
 

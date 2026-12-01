@@ -44,7 +44,9 @@ function keygen() {
   return { pem, publicKey: b64u(raw) };
 }
 const publicKeyOf = (pem) => b64u(crypto.createPublicKey(crypto.createPrivateKey(pem)).export({ type: 'spki', format: 'der' }).subarray(-32));
-const fingerprint = (keyStr) => crypto.createHash('sha256').update(Buffer.from(String(keyStr).replace(/^ed25519:/, ''), 'base64url')).digest('hex').slice(0, 16);
+// Display fingerprint, the same as the app (src/shared/trust.js): SHA-256 over the SPKI DER, first 8 bytes, upper-case hex in four groups,
+// "XXXX XXXX XXXX XXXX". Display only; signature verification never uses it.
+const fingerprint = (keyStr) => crypto.createHash('sha256').update(Buffer.concat([SPKI_PREFIX, Buffer.from(String(keyStr).replace(/^ed25519:/, ''), 'base64url')])).digest('hex').slice(0, 16).toUpperCase().match(/.{4}/g).join(' ');
 
 function signDoc(doc, pem) {
   const sig = crypto.sign(null, Buffer.from(canonical(doc), 'utf8'), crypto.createPrivateKey(pem));

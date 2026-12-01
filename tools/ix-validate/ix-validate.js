@@ -100,7 +100,8 @@ function loadFolder(dir) {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       if (e.name === 'node_modules' || e.name === '.git') continue;
       const p = path.join(d, e.name), rp = rel ? rel + '/' + e.name : e.name;
-      if (e.isDirectory()) walk(p, rp);
+      // Sidecar trees (same rule as src/shared/sync.js walk, plus <name>.history) are not part of the deck.
+      if (e.isDirectory()) { if (!(!rel && /^(history|exports)$/i.test(e.name)) && !/\.history$/i.test(e.name)) walk(p, rp); }
       else if (e.isFile()) files.set(rp, () => fs.readFileSync(p));
     }
   })(dir, '');

@@ -440,11 +440,11 @@
       "description": "Deck default slide transition (shipped in IX 0.2). Unknown names fall back to fade."
     },
     "transitionSpeed": {
-      "type": "string",
-      "description": "Preset name (for example slow, normal, fast) or number multiplier (shipped in IX 0.2)."
+      "$ref": "#/$defs/speed",
+      "description": "Preset name (slow = x1.5, medium = x1.0, fast = x0.6) or a positive number multiplier such as 0.8 (shipped in IX 0.2)."
     },
     "motionSpeed": {
-      "type": "string",
+      "$ref": "#/$defs/speed",
       "description": "IX 0.2 alias of transitionSpeed."
     },
     "transitionDuration": {
@@ -1085,6 +1085,10 @@
             "medium",
             "fast"
           ]
+        },
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
         },
         {
           "type": "string",
