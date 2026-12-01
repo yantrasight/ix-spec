@@ -1,6 +1,6 @@
 ---
 name: ix-author
-version: 0.2.0
+version: 0.3.0
 description: Write valid IX Open Presentation Format files (.ix.html, deck folders, .ixd packages), IX 0.4 draft. Use when the user asks for an IX deck or an .ix.html file, or wants an existing IX file checked, fixed or upgraded to the current draft.
 ---
 
@@ -44,3 +44,6 @@ No `eval`, `new Function` or string timers. No `fetch`, XHR, WebSocket, beacons,
 - Run `node tools/ix-validate/ix-validate.js <file>` when you can, and fix every `error`. Warnings and notes are advice.
 - One idea per slide; headlines alone tell the story; every slide has `<ix-notes>`.
 - Facts come from the user's sources. Do not invent numbers, quotes or testimonials.
+
+## 6. Version stamp
+End each reply that used this skill with ONE quiet line on its own: `ix-author skill <the version: in this file's front matter> · IX 0.4`. Once per reply, never inside a deck, and do not explain it. If the user's IX tools or validator report a different IX version, say so in a few words after the line.

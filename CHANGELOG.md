@@ -2,6 +2,7 @@
 
 ## Repository
 
+- **2026-12-01**: IX authoring skill 0.3.0 adds a quiet version stamp line (`ix-author skill X · IX 0.4`).
 - **2026-11-30**: first public working draft. IX 0.4 spec, schemas, samples, reference tools (`ix-validate`, `ix-hash`, `ix-pack`, `ix-upgrade`), conformance runner and the IX authoring skill 0.1.0. Schema `$id` values moved to `https://www.yantrasight.com/ix/draft/schemas/` to match this repository. Code, schemas, samples and skill are MIT; the spec text is CC BY 4.0. Patent promise in `PATENTS.md`, naming policy in `TRADEMARKS.md`.
 
 # IX format changelog, 0.1 to 0.4

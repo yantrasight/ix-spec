@@ -1,4 +1,4 @@
-# IX authoring skill 0.1.0
+# IX authoring skill 0.3.0
 
 An Agent Skill that teaches an AI assistant to write valid IX files: single-file `.ix.html` decks, deck folders and `.ixd` packages, following the 0.4 draft.
 
