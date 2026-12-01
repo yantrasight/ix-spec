@@ -1,0 +1,29 @@
+{
+  "entries": [
+    {
+      "term": "AI",
+      "kind": "abbreviation",
+      "note": "Two letters; the built-in lexicon already has it."
+    },
+    {
+      "term": "CISO",
+      "kind": "abbreviation"
+    },
+    {
+      "term": "SaaS",
+      "kind": "word",
+      "say": "sass"
+    },
+    {
+      "term": "ZQL",
+      "kind": "word",
+      "say": "zeekle",
+      "note": "a query language"
+    },
+    {
+      "term": "Yantrasight",
+      "kind": "name",
+      "say": "yantra sight"
+    }
+  ]
+}

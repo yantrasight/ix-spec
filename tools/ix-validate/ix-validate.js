@@ -382,7 +382,8 @@ async function checkFiles(deck, m, r) {
         const seen = new Set();
         list.forEach((e, i) => {
           if (!e || typeof e.term !== 'string' || !e.term.trim()) r.error('lexicon-entry', `Lexicon entry ${i + 1} has no term.`, 'narration/lexicon.json');
-          else if (typeof e.ipa !== 'string' && typeof e.say !== 'string' && e.letters !== true) r.error('lexicon-entry', `Lexicon entry "${e.term}" needs ipa, say or letters.`, 'narration/lexicon.json');
+          else if (e.kind !== undefined && !['abbreviation', 'word', 'name', 'number', 'other'].includes(e.kind)) r.error('lexicon-entry', `Lexicon entry "${e.term}" has kind "${e.kind}"; use abbreviation, word, name, number or other.`, 'narration/lexicon.json');
+          else if (typeof e.ipa !== 'string' && typeof e.say !== 'string' && e.letters !== true && e.kind !== 'abbreviation' && e.kind !== 'word') r.error('lexicon-entry', `Lexicon entry "${e.term}" needs ipa, say or letters, or a kind of abbreviation or word.`, 'narration/lexicon.json');
           else if (seen.has(e.term)) r.warn('lexicon-duplicate', `Lexicon entry "${e.term}" appears twice; the last one wins.`, 'narration/lexicon.json');
           if (e && typeof e.term === 'string') seen.add(e.term);
         });
