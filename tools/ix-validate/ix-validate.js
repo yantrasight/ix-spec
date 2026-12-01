@@ -235,9 +235,11 @@ function checkManifest(m, r, where, modern, declared) {
   if (m.defaults && m.defaults.transition) checkTransition(m.defaults.transition, r, 'defaults.transition');
 }
 
+const IMPRESSDECK_TRANSITIONS = new Set(['blur', 'push-up', 'slide-up']); // the ImpressDeck player plays these; the guide offers them
 function checkTransition(t, r, where) {
   const type = typeof t === 'string' ? t : t && t.type;
-  if (type && !BUILTIN_TRANSITIONS.has(type)) r.warn('transition-custom', `Transition "${type}" is not built in; players without it fall back to "fade".`, where);
+  if (type && IMPRESSDECK_TRANSITIONS.has(type)) r.info('transition-impressdeck', `Transition "${type}" is an ImpressDeck extra; other players fall back to "fade".`, where);
+  else if (type && !BUILTIN_TRANSITIONS.has(type)) r.warn('transition-custom', `Transition "${type}" is not built in; players without it fall back to "fade".`, where);
 }
 
 // ---------- slides ----------
@@ -347,6 +349,21 @@ function lintSlide(n, idx, r, srcName, ctx) {
 
 // ---------- references, history ----------
 
+// '*' matches any run of characters except '/'. Greedy left to right with indexOf, so the work is linear in the file name.
+function globHit(pat, name) {
+  const parts = pat.split('*');
+  if (parts.length === 1) return pat === name;
+  if (!name.startsWith(parts[0]) || !name.endsWith(parts[parts.length - 1])) return false;
+  let pos = parts[0].length;
+  const end = name.length - parts[parts.length - 1].length;
+  if (pos > end) return false;
+  for (let i = 1; i < parts.length - 1; i++) {
+    const at = name.indexOf(parts[i], pos);
+    if (at < 0 || at + parts[i].length > end) return false;
+    pos = at + parts[i].length;
+  }
+  return !name.slice(parts[0].length, end).includes('/');
+}
 async function checkFiles(deck, m, r) {
   const exists = p => deck.files.has(p.replace(/^\.?\//, ''));
   const check = (p, what) => { if (p && !/^(https?:|data:)/.test(p) && !exists(p)) r.error('missing-file', `${what} points to "${p}", which is not in the deck.`); };
@@ -361,8 +378,9 @@ async function checkFiles(deck, m, r) {
     for (const c of m.rights.credits || []) if (c && c.asset) {
       // One credit may cover a family of files ("media/n-*.mp3"): a wildcard is fine when at least one file matches it.
       if (typeof c.asset === 'string' && c.asset.includes('*')) {
-        const re = new RegExp('^' + c.asset.replace(/^\.?\//, '').split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*') + '$');
-        let hit = false; for (const f of deck.files.keys()) if (re.test(f)) { hit = true; break; }
+        let hit = false;
+        const pat = c.asset.replace(/^\.?\//, '').replace(/\*+/g, '*');
+        if (pat.length <= 300 && pat.split('*').length <= 9) for (const f of deck.files.keys()) if (globHit(pat, f)) { hit = true; break; } // bounded, linear matcher: no regex built from deck text
         if (!hit) r.error('missing-file', `rights credit asset points to "${c.asset}", which matches no file in the deck.`);
       } else check(c.asset, 'rights credit asset');
     }
