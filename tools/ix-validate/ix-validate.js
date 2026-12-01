@@ -235,10 +235,10 @@ function checkManifest(m, r, where, modern, declared) {
   if (m.defaults && m.defaults.transition) checkTransition(m.defaults.transition, r, 'defaults.transition');
 }
 
-const IMPRESSDECK_TRANSITIONS = new Set(['blur', 'push-up', 'slide-up']); // the ImpressDeck player plays these; the guide offers them
+const EXTENSION_TRANSITIONS = new Set(['blur', 'push-up', 'slide-up']); // common extensions some players add beyond the core set
 function checkTransition(t, r, where) {
   const type = typeof t === 'string' ? t : t && t.type;
-  if (type && IMPRESSDECK_TRANSITIONS.has(type)) r.info('transition-impressdeck', `Transition "${type}" is an ImpressDeck extra; other players fall back to "fade".`, where);
+  if (type && EXTENSION_TRANSITIONS.has(type)) r.info('transition-extension', `Transition "${type}" is an extension beyond the core set; players without it fall back to "fade".`, where);
   else if (type && !BUILTIN_TRANSITIONS.has(type)) r.warn('transition-custom', `Transition "${type}" is not built in; players without it fall back to "fade".`, where);
 }
 
@@ -371,7 +371,24 @@ async function checkFiles(deck, m, r) {
   if (m.theme) check(m.theme.stylesheet, 'theme.stylesheet');
   for (const s of m.slides || []) { check(s.src, `slide ${s.id} src`); check(s.notes, `slide ${s.id} notes`); }
   for (const f of m.fonts || []) check(f.src, `font ${f.family}`);
-  for (const [k, n] of Object.entries(m.narration || {})) if (n && typeof n === 'object') { check(n.src, `narration ${k}`); check(n.script, `narration ${k} script`); check(n.transcript, `narration ${k} transcript`); }
+  for (const [k, n] of Object.entries(m.narration || {})) if (n && typeof n === 'object') { check(n.src, `narration ${k}`); check(n.script, `narration ${k} script`); check(n.transcript, `narration ${k} transcript`); for (const c of Array.isArray(n.clips) ? n.clips : []) if (c && typeof c === 'object') check(c.src, `narration ${k} clip ${c.point}`); }
+  { // the deck pronunciation lexicon (spec 5.2.11)
+    const lt = await readText(deck, 'narration/lexicon.json');
+    if (lt !== null) {
+      let j = null;
+      try { j = JSON.parse(lt); } catch (e) { r.error('lexicon-json', 'narration/lexicon.json is not valid JSON: ' + e.message, 'narration/lexicon.json'); }
+      const list = Array.isArray(j) ? j : j && Array.isArray(j.entries) ? j.entries : null;
+      if (list) {
+        const seen = new Set();
+        list.forEach((e, i) => {
+          if (!e || typeof e.term !== 'string' || !e.term.trim()) r.error('lexicon-entry', `Lexicon entry ${i + 1} has no term.`, 'narration/lexicon.json');
+          else if (typeof e.ipa !== 'string' && typeof e.say !== 'string' && e.letters !== true) r.error('lexicon-entry', `Lexicon entry "${e.term}" needs ipa, say or letters.`, 'narration/lexicon.json');
+          else if (seen.has(e.term)) r.warn('lexicon-duplicate', `Lexicon entry "${e.term}" appears twice; the last one wins.`, 'narration/lexicon.json');
+          if (e && typeof e.term === 'string') seen.add(e.term);
+        });
+      }
+    }
+  }
   for (const [k, v] of Object.entries(m.voices || {})) for (const c of v.candidates || []) check(c.ref, `voice ${k} reference audio`);
   if (m.rights && typeof m.rights === 'object') {
     if (m.rights.license && typeof m.rights.license === 'object') check(m.rights.license.text, 'rights.license.text');
@@ -557,6 +574,7 @@ function checkDeclarations(m, r, where, ctx) {
     let last = -1;
     for (const mk of n.marks) {
       if (mk.slide && !ids.has(mk.slide)) r.error('narration-mark-slide', `Narration "${k}" has a mark at ${mk.t}s on slide "${mk.slide}", which is not in the deck (spec §5.2.7).`, where);
+      if (typeof mk.hold === 'number' && typeof mk.t === 'number' && mk.hold > mk.t) r.warn('narration-mark-hold', `Narration "${k}" has a mark at ${mk.t}s whose hold (${mk.hold}s) is after the mark; hold is the start of the silence before the point's words (spec §5.2.9).`, where);
       if (typeof mk.t === 'number') { if (mk.t < last) r.warn('narration-mark-order', `Narration "${k}" marks are not in time order (spec §5.2.7).`, where); last = mk.t; }
     }
   }

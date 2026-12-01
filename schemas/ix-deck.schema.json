@@ -344,6 +344,34 @@
               "minimum": 0,
               "maximum": 2,
               "description": "IX 0.4 (spec 5.2.9): seconds a point appears before its words (voice pacing) or the voice waits after a click (click pacing). Default 0.25."
+            },
+            "interrupt": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "fade",
+                    "queue"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^x-"
+                }
+              ],
+              "description": "IX 0.4 (spec 5.2.10): what a click does while a clip is still speaking. fade: the running clip fades out as the next starts; queue: the point shows at once and its clip plays after the running one. Default fade."
+            },
+            "lexicon": {
+              "type": "object",
+              "description": "IX 0.4 (spec 5.2.11): the deck pronunciation lexicon, narration/lexicon.json, and its hash.",
+              "properties": {
+                "src": {
+                  "type": "string"
+                },
+                "hash": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": true
             }
           },
           "additionalProperties": {
@@ -1630,6 +1658,11 @@
               "text": {
                 "type": "string",
                 "description": "The words spoken at that moment."
+              },
+              "hold": {
+                "type": "number",
+                "minimum": 0,
+                "description": "IX 0.4 (spec 5.2.9): the start of the silence before the words of this point, the only place a player may pause the voice. Absent when the point sits inside a sentence."
               }
             }
           }
@@ -1642,6 +1675,40 @@
         "ai": {
           "type": "boolean",
           "description": "IX 0.4 (spec 5.2.8): the audio was made by a synthetic voice."
+        },
+        "clips": {
+          "type": "array",
+          "description": "IX 0.4 (spec 5.2.10): one clip per reveal point; point 0 is the slide intro.",
+          "items": {
+            "type": "object",
+            "required": [
+              "point",
+              "src"
+            ],
+            "properties": {
+              "point": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "src": {
+                "type": "string"
+              },
+              "duration": {
+                "type": "number",
+                "minimum": 0
+              },
+              "voice": {
+                "type": "string"
+              },
+              "ai": {
+                "type": "boolean"
+              },
+              "hash": {
+                "type": "string",
+                "description": "Hash of this clip's script."
+              }
+            }
+          }
         }
       }
     },
