@@ -358,7 +358,14 @@ async function checkFiles(deck, m, r) {
   for (const [k, v] of Object.entries(m.voices || {})) for (const c of v.candidates || []) check(c.ref, `voice ${k} reference audio`);
   if (m.rights && typeof m.rights === 'object') {
     if (m.rights.license && typeof m.rights.license === 'object') check(m.rights.license.text, 'rights.license.text');
-    for (const c of m.rights.credits || []) if (c && c.asset) check(c.asset, 'rights credit asset');
+    for (const c of m.rights.credits || []) if (c && c.asset) {
+      // One credit may cover a family of files ("media/n-*.mp3"): a wildcard is fine when at least one file matches it.
+      if (typeof c.asset === 'string' && c.asset.includes('*')) {
+        const re = new RegExp('^' + c.asset.replace(/^\.?\//, '').split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*') + '$');
+        let hit = false; for (const f of deck.files.keys()) if (re.test(f)) { hit = true; break; }
+        if (!hit) r.error('missing-file', `rights credit asset points to "${c.asset}", which matches no file in the deck.`);
+      } else check(c.asset, 'rights credit asset');
+    }
   }
   for (const d of Array.isArray(m.data) ? m.data : []) if (d && typeof d === 'object') { check(d.file, `data source ${d.id} file`); check(d.snapshot, `data source ${d.id} snapshot`); }
   for (const [k, e] of Object.entries(m.media || {})) { check(e.fallback, `media ${k} fallback`); if (e.src && !/^https?:/.test(e.src)) check(e.src, `media ${k}`); }
